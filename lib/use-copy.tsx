@@ -1,33 +1,34 @@
 "use client";
-import { useCallback } from "react";
-import { toast } from "sonner";
-import { useLanguage } from "@/context/LanguageContext";
+import { useCallback, useEffect, useState } from "react";
 import { copyToClipboard } from "@/lib/clipboard";
 
-const COPY_FAILED_TOAST_ID = "copy-failed";
+const COPIED_FEEDBACK_MS = 2000;
 
-/** 텍스트를 복사하고 결과를 토스트로 알린다. 복사에 성공했는지를 반환한다. */
+export interface CopyResult {
+  id: string;
+  text: string;
+  ok: boolean;
+}
+
+/**
+ * 복사하고 결과를 돌려준다. 결과는 누른 자리에 표시한다.
+ * 성공 표시는 잠시 뒤 사라지고, 실패는 직접 복사할 수 있도록 닫을 때까지 남는다.
+ */
 export const useCopy = () => {
-  const { t } = useLanguage();
+  const [result, setResult] = useState<CopyResult | null>(null);
 
-  return useCallback(async (text: string, label: string): Promise<boolean> => {
-    const success = await copyToClipboard(text);
+  useEffect(() => {
+    if (!result?.ok) return;
+    const timeoutId = setTimeout(() => setResult(null), COPIED_FEEDBACK_MS);
+    return () => clearTimeout(timeoutId);
+  }, [result]);
 
-    if (success) {
-      toast.dismiss(COPY_FAILED_TOAST_ID);
-      toast.success(`${label} ${t("copied")}`, { description: text });
-    } else {
-      // 직접 선택해 복사할 수 있도록 닫을 때까지 남겨 둔다.
-      // 스와이프로 닫는 동작은 텍스트 선택을 방해하므로 끈다.
-      toast.error(t("copyFailed"), {
-        id: COPY_FAILED_TOAST_ID,
-        description: <span className="select-all [overflow-wrap:anywhere]">{text}</span>,
-        duration: Infinity,
-        dismissible: false,
-        action: { label: t("close"), onClick: () => {} },
-      });
-    }
+  const copy = useCallback(async (id: string, text: string) => {
+    const ok = await copyToClipboard(text);
+    setResult({ id, text, ok });
+  }, []);
 
-    return success;
-  }, [t]);
+  const dismiss = useCallback(() => setResult(null), []);
+
+  return { result, copy, dismiss };
 };

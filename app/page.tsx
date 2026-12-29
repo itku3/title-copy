@@ -5,14 +5,35 @@ import { Info, InfoSkeleton } from "./components/Info";
 import { InputLink } from "./components/InputLink";
 import { Settings } from "./components/Settings";
 import { AlbumBackground } from "./components/AlbumBackground";
-import { Toaster, toast } from "sonner";
 import { Copy, Music, User, Clock, ArrowLeft, Trash2 } from "lucide-react";
 import { useCopy } from "@/lib/use-copy";
+import { CopiedAnnouncement, CopyFailed } from "./components/CopyStatus";
+import { InputError, type InputProblem } from "./components/InputError";
+import type { TranslationKey } from "@/lib/i18n";
 import { useLanguage } from "@/context/LanguageContext";
 import { useDynamicColor } from "@/context/DynamicColorContext";
 
 const HISTORY_STORAGE_KEY = "spotify-copy-history";
 const HISTORY_MAX = 50;
+
+const FETCH_ERRORS: Record<string, TranslationKey> = {
+  "Invalid or disallowed URL": "invalidSpotifyUrl",
+  "Not a track link": "trackLinksOnly",
+  "Track not found": "trackNotFound",
+  "Short link unresolved": "shortLinkUnresolved",
+  "Unexpected content type": "unexpectedContentType",
+  "Unable to fetch song details": "unableToFetchSongDetails",
+  "Request timed out": "requestTimedOut",
+  "Rate limited by Spotify": "rateLimitedBySpotify",
+};
+
+// 저장된 값이 깨져 있어도 화면은 열려야 한다
+const isSongData = (value: unknown): value is SongData => {
+  const song = value as SongData | null;
+  return typeof song?.title === "string" && typeof song?.artist === "string";
+};
+
+const historyId = (song: SongData) => `${song.title}\u0000${song.artist}`;
 
 const preventDefault = (e: React.SyntheticEvent) => e.preventDefault();
 
@@ -50,29 +71,10 @@ export default function Home() {
   // 조회가 끝나 화면이 바뀐 뒤 포커스를 옮길 곳
   const pendingFocusRef = useRef<"result" | "input" | null>(null);
   const { t } = useLanguage();
-  const copy = useCopy();
+  const { result: copyResult, copy, dismiss: dismissCopy } = useCopy();
+  const [problem, setProblem] = useState<InputProblem | null>(null);
+  const [historyError, setHistoryError] = useState(false);
   const { extractAndApplyColors, resetColors } = useDynamicColor();
-
-  const getFetchErrorMessage = useCallback((error: string | undefined) => {
-    switch (error) {
-      case "Invalid or disallowed URL":
-        return t("invalidSpotifyUrl");
-      case "Not a track link":
-        return t("trackLinksOnly");
-      case "Track not found":
-        return t("trackNotFound");
-      case "Unexpected content type":
-        return t("unexpectedContentType");
-      case "Unable to fetch song details":
-        return t("unableToFetchSongDetails");
-      case "Request timed out":
-        return t("requestTimedOut");
-      case "Rate limited by Spotify":
-        return t("rateLimitedBySpotify");
-      default:
-        return t("failedToFetchTitle");
-    }
-  }, [t]);
 
   useEffect(() => {
     if (canAutoFocusInput()) inputRef.current?.focus();
@@ -98,7 +100,8 @@ export default function Home() {
     try {
       const saved = localStorage.getItem(HISTORY_STORAGE_KEY);
       if (saved) {
-        nextHistory = JSON.parse(saved);
+        const parsed: unknown = JSON.parse(saved);
+        if (Array.isArray(parsed)) nextHistory = parsed.filter(isSongData);
       }
     } catch {}
 
@@ -114,9 +117,9 @@ export default function Home() {
     try {
       localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history));
     } catch {
-      toast.error(t("errorOccurred"), { description: t("historySaveFailed") });
+      queueMicrotask(() => setHistoryError(true));
     }
-  }, [history, t, historyLoaded]);
+  }, [history, historyLoaded]);
 
   // [rerender-memo] useCallback으로 핸들러를 메모이제이션
   // → InputLink(React.memo)에 props로 전달될 때 참조 동일성을 보장하여
@@ -124,7 +127,7 @@ export default function Home() {
   const fetchTitle = useCallback(async (url: string) => {
     const request = ++requestRef.current;
     setLookup("loading");
-    toast.dismiss();
+    setProblem(null);
 
     try {
       const response = await fetch(
@@ -137,9 +140,7 @@ export default function Home() {
       if (!response.ok || !data) {
         pendingFocusRef.current = "input";
         setLookup("idle");
-        toast.error(t("errorOccurred"), {
-          description: getFetchErrorMessage(data?.error),
-        });
+        setProblem({ message: FETCH_ERRORS[data?.error] ?? "failedToFetchTitle" });
         return false;
       }
 
@@ -171,10 +172,10 @@ export default function Home() {
       if (request !== requestRef.current) return false;
       pendingFocusRef.current = "input";
       setLookup("idle");
-      toast.error(t("requestFailed"), { description: t("networkError") });
+      setProblem({ message: "networkError" });
       return false;
     }
-  }, [extractAndApplyColors, getFetchErrorMessage, resetColors, t]);
+  }, [extractAndApplyColors, resetColors]);
 
   // [rerender-functional-setstate] 히스토리 항목 추가 시 함수형 setState 사용(fetchTitle 내부)
   // → prev 참조를 직접 받아 최신 상태 기반으로 업데이트하므로 stale closure 문제 없음
@@ -224,26 +225,6 @@ export default function Home() {
         </button>
       )}
 
-      <Toaster
-        richColors
-        position="top-center"
-        // 모바일에서는 알림이 화면 폭을 채우므로 상단 버튼을 가리지 않게 내린다
-        mobileOffset={{ top: 72 }}
-        toastOptions={{
-          // 강조색은 앨범에 따라 빨강이 될 수도 있어 성공/실패 색은 고정한다
-          classNames: {
-            success: "!border-success/50 [&_[data-icon]]:text-success",
-            error: "!border-destructive/50 [&_[data-icon]]:text-destructive",
-          },
-          style: {
-            background: "hsl(var(--card))",
-            border: "1px solid hsl(var(--border))",
-            color: "hsl(var(--foreground))",
-            fontFamily: "'Noto Sans', sans-serif",
-          },
-        }}
-      />
-
       {/* 제목과 검색창은 모든 상태에서 같은 자리에 있고, 결과는 항상 그 아래에 나타난다 */}
       <div className="relative z-10 w-full max-w-lg min-h-screen mx-auto flex flex-col gap-4 pt-24 sm:pt-[14vh] pb-16 px-4">
         <div className="mb-2 text-center">
@@ -265,8 +246,12 @@ export default function Home() {
           inputRef={inputRef}
           isSubmitting={isFetching}
           hasResult={currentSong !== null}
+          hasError={problem !== null}
+          onProblem={setProblem}
           onFetchTitle={fetchTitle}
         />
+
+        {problem && <InputError problem={problem} />}
 
         {isFetching ? (
           <InfoSkeleton />
@@ -296,10 +281,15 @@ export default function Home() {
               </button>
             </div>
 
+            {historyError && (
+              <p role="alert" className="mt-2 text-sm text-destructive">{t("historySaveFailed")}</p>
+            )}
+            <CopiedAnnouncement text={copyResult?.ok ? copyResult.text : null} />
+
             {/* 모바일에서는 목록 안의 스크롤이 페이지 스크롤을 가로채므로 데스크톱에서만 높이를 제한한다 */}
             <ul className="divide-y divide-border md:max-h-96 md:overflow-y-auto md:-mr-3 md:pr-3">
               {reversedHistory.map(({ song, originalIndex }) => (
-                <li key={originalIndex} className="py-4 last:pb-0">
+                <li key={historyId(song)} className="py-4 last:pb-0">
                   <div className="flex items-center gap-3 mb-3">
                     {/* 이미지가 없거나 불러오지 못하면 뒤의 아이콘이 보인다 */}
                     <div className="relative w-10 h-10 rounded-[10px] overflow-hidden bg-muted flex items-center justify-center shrink-0">
@@ -337,19 +327,26 @@ export default function Home() {
                         [Music, t("song"), song.title],
                         [User, t("artist"), song.artist],
                       ] as const
-                    ).map(([Icon, label, text]) => (
+                    ).map(([Icon, label, text]) => {
+                      const id = `${historyId(song)}\u0000${label}`;
+                      const copied = copyResult?.ok && copyResult.id === id;
+                      return (
                       <button
                         key={label}
-                        onClick={() => copy(text, label)}
+                        onClick={() => copy(id, text)}
                         aria-label={`${label}, ${t("copy")}: ${text}`}
                         className="flex-auto min-h-11 flex items-center justify-center gap-1.5 px-2 sm:px-3 text-sm font-medium rounded-xl btn-secondary whitespace-nowrap"
                       >
                         {/* 좁은 화면에서는 세 버튼의 글자가 먼저 들어가야 한다 */}
                         <Icon className="hidden min-[360px]:block w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                        {label}
+                        {copied ? t("copied") : label}
                       </button>
-                    ))}
+                      );
+                    })}
                   </div>
+                  {copyResult && !copyResult.ok && copyResult.id.startsWith(`${historyId(song)}\u0000`) && (
+                    <CopyFailed text={copyResult.text} onClose={dismissCopy} />
+                  )}
                 </li>
               ))}
             </ul>

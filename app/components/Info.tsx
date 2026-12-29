@@ -1,11 +1,10 @@
 "use client";
 import Image from "next/image";
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { Check, Copy, CornerDownLeft, Music } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useCopy } from "@/lib/use-copy";
-
-const COPIED_FEEDBACK_MS = 2000;
+import { CopiedAnnouncement, CopyFailed } from "./CopyStatus";
 
 const CARD_CLASS = "w-full neo-card rounded-3xl p-2";
 const COPY_ALL_CLASS =
@@ -31,19 +30,9 @@ const preventDefault = (e: React.SyntheticEvent) => e.preventDefault();
 // [rerender-memo] React.memo로 래핑하여 props가 변경될 때만 리렌더링
 export const Info: React.FC<InfoProps> = React.memo(({ title, artist, imgURL, copyAllRef }) => {
   const { t } = useLanguage();
-  const copy = useCopy();
-  const [copied, setCopied] = useState<CopyTarget | null>(null);
+  const { result, copy, dismiss } = useCopy();
   const info = `${title} - ${artist}`;
-
-  useEffect(() => {
-    if (!copied) return;
-    const timeoutId = setTimeout(() => setCopied(null), COPIED_FEEDBACK_MS);
-    return () => clearTimeout(timeoutId);
-  }, [copied]);
-
-  const handleCopy = async (target: CopyTarget, text: string, label: string) => {
-    if (await copy(text, label)) setCopied(target);
-  };
+  const copied = result?.ok ? result.id : null;
 
   const parts = [
     { target: "song", label: t("song"), text: title },
@@ -55,7 +44,7 @@ export const Info: React.FC<InfoProps> = React.memo(({ title, artist, imgURL, co
       <button
         ref={copyAllRef}
         onKeyDown={ignoreRepeatedEnter}
-        onClick={() => handleCopy("all", info, t("allInfo"))}
+        onClick={() => copy("all", info)}
         className={`${COPY_ALL_CLASS} group text-left text-foreground transition-colors duration-200 hover:bg-accent/20 active:bg-accent/25`}
       >
         {imgURL ? (
@@ -101,7 +90,7 @@ export const Info: React.FC<InfoProps> = React.memo(({ title, artist, imgURL, co
         {parts.map(({ target, label, text }) => (
           <div key={target} className="py-0.5">
             <button
-              onClick={() => handleCopy(target, text, label)}
+              onClick={() => copy(target, text)}
               className="w-full flex items-center gap-4 px-3.5 py-2.5 rounded-xl text-left transition-colors duration-200 hover:bg-muted active:bg-muted focus-visible:!-outline-offset-2"
             >
               <span className="flex-1 min-w-0">
@@ -120,6 +109,9 @@ export const Info: React.FC<InfoProps> = React.memo(({ title, artist, imgURL, co
           </div>
         ))}
       </div>
+
+      <CopiedAnnouncement text={result?.ok ? result.text : null} />
+      {result && !result.ok && <CopyFailed text={result.text} onClose={dismiss} />}
     </div>
   );
 });

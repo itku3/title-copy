@@ -1,20 +1,22 @@
 "use client";
 import React, { useState, useCallback, useEffect, useRef } from "react";
 import { ClipboardPaste, Link2, Loader2, Search } from "lucide-react";
-import { toast } from "sonner";
 import { useLanguage } from "@/context/LanguageContext";
-import { parseSpotifyTrackUrl } from "@/lib/spotify-track-url.mjs";
+import { readSpotifyLink } from "@/lib/spotify-track-url.mjs";
+import { INPUT_ERROR_ID, type InputProblem } from "./InputError";
 
 interface InputLinkProps {
   inputRef: React.RefObject<HTMLInputElement | null>;
   isSubmitting: boolean;
   hasResult: boolean;
+  hasError: boolean;
+  onProblem: (problem: InputProblem | null) => void;
   onFetchTitle: (url: string) => Promise<boolean>;
 }
 
 // [rerender-memo] React.memo로 래핑하여 props가 바뀔 때만 리렌더링
 // → page.tsx에서 onFetchTitle을 useCallback으로 전달하므로 불필요한 리렌더링 방지
-export const InputLink: React.FC<InputLinkProps> = React.memo(({ inputRef, isSubmitting, hasResult, onFetchTitle }) => {
+export const InputLink: React.FC<InputLinkProps> = React.memo(({ inputRef, isSubmitting, hasResult, hasError, onProblem, onFetchTitle }) => {
   const [inputText, setInputText] = useState<string>("");
   const pendingUrlRef = useRef<string | null>(null);
   const { t } = useLanguage();
@@ -31,19 +33,34 @@ export const InputLink: React.FC<InputLinkProps> = React.memo(({ inputRef, isSub
     }
   }, [isSubmitting, onFetchTitle]);
 
-  // 곡 링크는 페이지 어디에 붙여넣어도 바로 조회한다.
-  // 곡 링크가 아니면 브라우저의 기본 붙여넣기에 맡긴다.
+  // 글에서 읽은 링크를 조회한다. 조회할 수 없는 Spotify 링크는 요청 없이 알려 준다.
+  const submitText = useCallback((text: string, unreadable: InputProblem) => {
+    const link = readSpotifyLink(text);
+
+    if (link && link.kind !== "other") {
+      void lookUp(link.url);
+      return;
+    }
+
+    onProblem(link ? { message: "trackLinksOnly" } : unreadable);
+    inputRef.current?.focus();
+  }, [inputRef, lookUp, onProblem]);
+
+  // Spotify 링크는 페이지 어디에 붙여넣어도 바로 처리한다.
+  // 링크가 없는 글은 브라우저의 기본 붙여넣기에 맡긴다.
   useEffect(() => {
     const handlePaste = (e: ClipboardEvent) => {
-      const url = parseSpotifyTrackUrl(e.clipboardData?.getData("text") ?? "");
-      if (!url) return;
+      const text = e.clipboardData?.getData("text") ?? "";
+      const link = readSpotifyLink(text);
+      if (!link) return;
       e.preventDefault();
-      void lookUp(url);
+      if (link.kind === "other") setInputText(text.trim());
+      submitText(text, { message: "invalidSpotifyUrl" });
     };
 
     document.addEventListener("paste", handlePaste);
     return () => document.removeEventListener("paste", handlePaste);
-  }, [lookUp]);
+  }, [submitText]);
 
   const handlePasteClick = async () => {
     let text: string;
@@ -52,24 +69,22 @@ export const InputLink: React.FC<InputLinkProps> = React.memo(({ inputRef, isSub
       text = await navigator.clipboard.readText();
     } catch {
       // 권한 거부 또는 미지원: 직접 붙여넣을 수 있도록 입력창으로 보낸다
+      onProblem({ message: "clipboardUnavailable" });
       inputRef.current?.focus();
       return;
     }
 
-    const url = parseSpotifyTrackUrl(text);
-    if (url) {
-      void lookUp(url);
-    } else {
-      // 클립보드 내용은 사적인 텍스트일 수 있으므로 화면에 표시하지 않는다
-      toast.error(t("noTrackLinkInClipboard"), {
-        description: t("noTrackLinkInClipboardHint"),
-      });
-    }
+    // 클립보드 내용은 사적인 텍스트일 수 있으므로 화면에 표시하지 않는다
+    submitText(text, {
+      message: "noTrackLinkInClipboard",
+      hint: "noTrackLinkInClipboardHint",
+    });
   };
 
   const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    void lookUp(inputText.trim());
+    const text = inputText.trim();
+    if (text) submitText(text, { message: "invalidSpotifyUrl" });
   };
 
   const ButtonIcon = isSubmitting ? Loader2 : canPaste ? ClipboardPaste : Search;
@@ -77,6 +92,8 @@ export const InputLink: React.FC<InputLinkProps> = React.memo(({ inputRef, isSub
   return (
     <form
       onSubmit={handleFormSubmit}
+      // 브라우저 기본 말풍선은 언어 설정을 따르지 않으므로 직접 검사한다
+      noValidate
       className="w-full flex items-center gap-2 p-2 rounded-2xl neo-card transition-colors duration-200 has-[input:focus-visible]:outline has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-foreground"
       aria-busy={isSubmitting}
     >
@@ -97,7 +114,12 @@ export const InputLink: React.FC<InputLinkProps> = React.memo(({ inputRef, isSub
           enterKeyHint="search"
           placeholder={t("placeholder")}
           value={inputText}
-          onChange={(e) => setInputText(e.target.value)}
+          onChange={(e) => {
+            setInputText(e.target.value);
+            onProblem(null);
+          }}
+          aria-invalid={hasError}
+          aria-describedby={hasError ? INPUT_ERROR_ID : undefined}
           className="flex-1 min-w-0 bg-transparent border-none !outline-none text-ellipsis text-foreground placeholder:text-muted-foreground py-3 text-base"
           readOnly={isSubmitting}
         />
