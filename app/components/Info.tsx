@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Copy, Music, User, Sparkles } from "lucide-react";
 import { copyToClipboard } from "@/lib/clipboard";
 import { useLanguage } from "@/context/LanguageContext";
+import { getAlbumArtAlt } from "@/lib/i18n";
 
 interface InfoProps {
   title: string;
@@ -15,7 +16,7 @@ interface InfoProps {
 // [rerender-memo] React.memo로 래핑하여 props(title, artist, imgURL)가 변경될 때만 리렌더링
 export const Info: React.FC<InfoProps> = React.memo(({ title, artist, imgURL }) => {
   const info = `${title} - ${artist}`;
-  const { t } = useLanguage();
+  const { locale, t } = useLanguage();
 
   // [rerender-memo] 복사 핸들러를 useCallback으로 메모이제이션
   // → t(번역 함수)가 바뀔 때만 재생성; 언어 미변경 시 동일 참조 유지
@@ -52,7 +53,7 @@ export const Info: React.FC<InfoProps> = React.memo(({ title, artist, imgURL }) 
                 draggable={false}
                 className="relative w-full h-auto shadow-2xl transition-transform duration-700 group-hover:scale-105 select-none"
                 src={imgURL}
-                alt={`${title} 앨범 아트`}
+                alt={getAlbumArtAlt(locale, title)}
                 width={320}
                 height={320}
                 sizes="(max-width: 375px) calc(100vw - 4rem), 320px"
@@ -70,7 +71,7 @@ export const Info: React.FC<InfoProps> = React.memo(({ title, artist, imgURL }) 
           <div className="flex items-center justify-center gap-2 mb-2">
             <Sparkles className="w-4 h-4 text-accent animate-pulse-soft" />
             <span className="text-xs uppercase tracking-widest text-accent font-medium">
-              Now Playing
+              {t("nowPlaying")}
             </span>
           </div>
           <h2

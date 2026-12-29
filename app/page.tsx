@@ -32,18 +32,46 @@ const DecorativeBackground = (
 export default function Home() {
   const [currentSong, setCurrentSong] = useState<SongData | null>(null);
   const [history, setHistory] = useState<SongData[]>([]);
+  const [isFetching, setIsFetching] = useState(false);
   // 서버/클라이언트 hydration 불일치 방지: 마운트 후에만 localStorage를 읽음
   const [historyLoaded, setHistoryLoaded] = useState(false);
   const { t } = useLanguage();
   const { extractAndApplyColors, resetColors } = useDynamicColor();
 
+  const getFetchErrorMessage = useCallback((error: string | undefined) => {
+    switch (error) {
+      case "Invalid or disallowed URL":
+        return t("invalidSpotifyUrl");
+      case "Unexpected content type":
+        return t("unexpectedContentType");
+      case "Unable to fetch song details":
+        return t("unableToFetchSongDetails");
+      case "Request timed out":
+        return t("requestTimedOut");
+      case "Rate limited by Spotify":
+        return t("rateLimitedBySpotify");
+      case "Failed to fetch title":
+        return t("failedToFetchTitle");
+      default:
+        return error ?? t("networkError");
+    }
+  }, [t]);
+
   // 마운트 후 localStorage에서 히스토리 로드
   useEffect(() => {
+    let nextHistory: SongData[] = [];
+
     try {
       const saved = localStorage.getItem(HISTORY_STORAGE_KEY);
-      if (saved) setHistory(JSON.parse(saved));
+      if (saved) {
+        nextHistory = JSON.parse(saved);
+      }
     } catch {}
-    setHistoryLoaded(true);
+
+    queueMicrotask(() => {
+      setHistory(nextHistory);
+      setHistoryLoaded(true);
+    });
   }, []);
 
   // localStorage에 히스토리 저장 (로드 완료 후에만 실행하여 빈 배열로 덮어쓰기 방지)
@@ -52,7 +80,7 @@ export default function Home() {
     try {
       localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history));
     } catch {
-      toast.error(t("errorOccurred"), { description: "히스토리를 저장할 수 없습니다." });
+      toast.error(t("errorOccurred"), { description: t("historySaveFailed") });
     }
   }, [history, t, historyLoaded]);
 
@@ -60,6 +88,8 @@ export default function Home() {
   // → InputLink(React.memo)에 props로 전달될 때 참조 동일성을 보장하여
   //   부모 렌더링 시 자식 컴포넌트의 불필요한 리렌더링을 방지
   const fetchTitle = useCallback(async (url: string) => {
+    setIsFetching(true);
+
     try {
       const response = await fetch(
         `/api/fetch?url=${encodeURIComponent(url)}`
@@ -67,8 +97,10 @@ export default function Home() {
       const data = await response.json();
 
       if (!response.ok) {
-        toast.error(t("errorOccurred"), { description: data.error });
-        return;
+        toast.error(t("errorOccurred"), {
+          description: getFetchErrorMessage(data.error),
+        });
+        return false;
       }
 
       const songData: SongData = {
@@ -79,11 +111,19 @@ export default function Home() {
 
       setCurrentSong(songData);
       setHistory((prev) => [...prev, songData].slice(-HISTORY_MAX));
-      extractAndApplyColors(data.imgURL);
+      if (songData.imgURL) {
+        void extractAndApplyColors(songData.imgURL);
+      } else {
+        resetColors();
+      }
+      return true;
     } catch {
       toast.error(t("requestFailed"), { description: t("networkError") });
+      return false;
+    } finally {
+      setIsFetching(false);
     }
-  }, [t, extractAndApplyColors]);
+  }, [extractAndApplyColors, getFetchErrorMessage, resetColors, t]);
 
   // [rerender-functional-setstate] 히스토리 항목 추가 시 함수형 setState 사용(fetchTitle 내부)
   // → prev 참조를 직접 받아 최신 상태 기반으로 업데이트하므로 stale closure 문제 없음
@@ -99,8 +139,9 @@ export default function Home() {
 
   // [rerender-memo] 의존성이 없는 핸들러는 빈 배열로 한 번만 생성
   const clearHistory = useCallback(() => {
+    if (!window.confirm(t("clearHistoryConfirm"))) return;
     setHistory([]);
-  }, []);
+  }, [t]);
 
   const handleBack = useCallback(() => {
     setCurrentSong(null);
@@ -129,6 +170,8 @@ export default function Home() {
       {currentSong && (
         <button
           onClick={handleBack}
+          aria-label={t("backToSearch")}
+          title={t("backToSearch")}
           className="fixed top-6 left-6 z-50 w-10 h-10 flex items-center justify-center rounded-xl bg-card/80 backdrop-blur-sm border border-border/50 text-muted-foreground hover:text-accent hover:border-accent/30 transition-all duration-300"
         >
           <ArrowLeft className="w-5 h-5" />
@@ -174,7 +217,7 @@ export default function Home() {
           </div>
         )}
 
-        <InputLink onFetchTitle={fetchTitle} />
+        <InputLink isSubmitting={isFetching} onFetchTitle={fetchTitle} />
 
         {history.length > 0 && (
           <div className="w-full max-w-lg neo-card rounded-3xl p-6 animate-slide-up stagger-3">
@@ -190,8 +233,9 @@ export default function Home() {
               </span>
               <button
                 onClick={clearHistory}
+                aria-label={t("clearHistory")}
                 className="w-8 h-8 rounded-xl flex items-center justify-center text-muted-foreground hover:text-red-500 hover:bg-red-500/10 transition-all duration-300"
-                title="Clear history"
+                title={t("clearHistory")}
               >
                 <Trash2 className="w-4 h-4" />
               </button>

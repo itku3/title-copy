@@ -17,7 +17,7 @@ const languages: { code: Locale; label: string; native: string }[] = [
 // → props를 받지 않으므로 부모 리렌더링 시 항상 리렌더링되는 문제를 방지
 export const Settings = React.memo(() => {
   const { theme, toggleTheme } = useTheme();
-  const { locale, setLocale } = useLanguage();
+  const { locale, setLocale, t } = useLanguage();
   const [showLangMenu, setShowLangMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -77,7 +77,7 @@ export const Settings = React.memo(() => {
       <button
         onClick={toggleTheme}
         className="relative p-3 rounded-xl neo-card overflow-hidden group transition-all duration-300 hover:glow-accent-sm"
-        aria-label={theme === "dark" ? "라이트 모드로 전환" : "다크 모드로 전환"}
+        aria-label={theme === "dark" ? t("switchToLightMode") : t("switchToDarkMode")}
       >
         <div className="absolute inset-0 bg-gradient-to-br from-accent/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
         <div className="relative">
@@ -95,7 +95,7 @@ export const Settings = React.memo(() => {
           ref={triggerRef}
           onClick={() => setShowLangMenu((v) => !v)}
           className="relative p-3 rounded-xl neo-card overflow-hidden group transition-all duration-300 hover:glow-accent-sm flex items-center gap-2.5"
-          aria-label="언어 선택"
+          aria-label={t("selectLanguage")}
           aria-haspopup="true"
           aria-expanded={showLangMenu}
           aria-controls={menuId}
@@ -111,13 +111,13 @@ export const Settings = React.memo(() => {
           <div
             id={menuId}
             role="menu"
-            aria-label="언어 선택"
+            aria-label={t("selectLanguage")}
             className="absolute right-0 mt-3 py-2 w-44 neo-card rounded-2xl shadow-2xl animate-scale-in origin-top-right overflow-hidden"
           >
             {/* Header */}
             <div className="px-4 py-2 border-b border-border/30 mb-1" aria-hidden="true">
               <p className="text-xs uppercase tracking-wider text-muted-foreground font-medium">
-                Language
+                {t("languageMenu")}
               </p>
             </div>
 

@@ -1,7 +1,8 @@
 import { ImageResponse } from "next/og";
+import { translations } from "@/lib/i18n";
 
 export const runtime = "edge";
-export const alt = "Spotify Info Copy - Extract and copy song information";
+export const alt = `${translations.en.title} - ${translations.en.metadataDescription}`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -78,7 +79,7 @@ export default function OGImage() {
                 lineHeight: "1.1",
               }}
             >
-              Spotify Info Copy
+              {translations.en.title}
             </h1>
             <p
               style={{
@@ -87,7 +88,7 @@ export default function OGImage() {
                 margin: "10px 0 0 0",
               }}
             >
-              Extract & Copy Song Information
+              {translations.en.subtitle}
             </p>
           </div>
         </div>
@@ -107,7 +108,7 @@ export default function OGImage() {
               fontSize: "20px",
             }}
           >
-            Paste Spotify URL
+            {translations.en.ogBadgePasteUrl}
           </div>
           <div
             style={{
@@ -118,7 +119,7 @@ export default function OGImage() {
               fontSize: "20px",
             }}
           >
-            Copy Title & Artist
+            {translations.en.ogBadgeCopyTitleArtist}
           </div>
           <div
             style={{
@@ -129,7 +130,7 @@ export default function OGImage() {
               fontSize: "20px",
             }}
           >
-            Share Anywhere
+            {translations.en.ogBadgeRecentHistory}
           </div>
         </div>
       </div>

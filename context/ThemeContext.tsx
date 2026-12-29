@@ -22,14 +22,21 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
+    let nextTheme: Theme;
+    let nextIsManual = false;
     const stored = localStorage.getItem("theme") as Theme | null;
     if (stored) {
-      setTheme(stored);
-      setIsManual(true);
+      nextTheme = stored;
+      nextIsManual = true;
     } else {
-      setTheme(getSystemTheme());
+      nextTheme = getSystemTheme();
     }
+
+    queueMicrotask(() => {
+      setTheme(nextTheme);
+      setIsManual(nextIsManual);
+      setMounted(true);
+    });
   }, []);
 
   useEffect(() => {

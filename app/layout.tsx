@@ -3,6 +3,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { Noto_Sans } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
+import { translations } from "@/lib/i18n";
 
 const notoSans = Noto_Sans({
   subsets: ["latin"],
@@ -15,24 +16,22 @@ const notoSans = Noto_Sans({
 export const metadata: Metadata = {
   metadataBase: new URL("https://title-copy.vercel.app"),
   title: {
-    default: "Spotify Info Copy - Extract & Copy Song Information",
-    template: "%s | Spotify Info Copy",
+    default: translations.en.title,
+    template: `%s | ${translations.en.title}`,
   },
-  description:
-    "Easily extract and copy song title, artist name, and album info from Spotify track URLs. Free online tool with dark mode and multi-language support.",
+  description: translations.en.metadataDescription,
   keywords: [
     "Spotify",
-    "song info",
+    "Spotify track URL",
+    "copy song info",
     "copy song title",
-    "extract artist",
+    "copy artist name",
     "music tool",
-    "Spotify URL",
-    "track info",
     "copy to clipboard",
   ],
-  authors: [{ name: "Spotify Info Copy" }],
-  creator: "Spotify Info Copy",
-  publisher: "Spotify Info Copy",
+  authors: [{ name: translations.en.title }],
+  creator: translations.en.title,
+  publisher: translations.en.title,
   robots: {
     index: true,
     follow: true,
@@ -48,16 +47,14 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     alternateLocale: ["ko_KR", "ja_JP"],
-    siteName: "Spotify Info Copy",
-    title: "Spotify Info Copy - Extract & Copy Song Information",
-    description:
-      "Easily extract and copy song title, artist name, and album info from Spotify track URLs.",
+    siteName: translations.en.title,
+    title: translations.en.title,
+    description: translations.en.metadataDescription,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Spotify Info Copy - Extract & Copy Song Information",
-    description:
-      "Easily extract and copy song title, artist name, and album info from Spotify track URLs.",
+    title: translations.en.title,
+    description: translations.en.metadataDescription,
   },
   verification: {},
   category: "Music Tools",

@@ -1,5 +1,6 @@
 "use client";
 
+import NextImage from "next/image";
 import React, { useState, useEffect } from "react";
 import { useTheme } from "@/context/ThemeContext";
 
@@ -52,9 +53,11 @@ export const AlbumBackground: React.FC<AlbumBackgroundProps> = React.memo(({ img
   return (
     <div className="album-bg">
       {/* Blurred album image */}
-      <img
+      <NextImage
         src={currentImg}
         alt=""
+        fill
+        sizes="100vw"
         className="album-bg-image"
         style={{ opacity: isLoaded ? 1 : 0 }}
       />

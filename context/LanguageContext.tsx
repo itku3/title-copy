@@ -16,13 +16,18 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
+    let nextLocale: Locale;
     const stored = localStorage.getItem("locale") as Locale | null;
     if (stored && ["en", "ko", "ja"].includes(stored)) {
-      setLocaleState(stored);
+      nextLocale = stored;
     } else {
-      setLocaleState(detectLocale());
+      nextLocale = detectLocale();
     }
+
+    queueMicrotask(() => {
+      setLocaleState(nextLocale);
+      setMounted(true);
+    });
   }, []);
 
   useEffect(() => {
