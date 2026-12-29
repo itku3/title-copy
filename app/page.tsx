@@ -260,7 +260,7 @@ export default function Home() {
       <div className="relative z-10 w-full max-w-lg min-h-screen mx-auto flex flex-col gap-4 pt-24 sm:pt-[14vh] pb-16 px-4">
         <div className="mb-2 text-center">
           <h1 ref={headingRef} tabIndex={-1} className="outline-none font-display font-black text-3xl sm:text-4xl tracking-tight text-foreground">
-            Spotify <span className={currentSong ? undefined : "text-accent"}>Copy</span>
+            Spotify <span className={currentSong ? "text-on-album" : "text-accent"}>Copy</span>
           </h1>
           {/* 앨범 배경 위에서는 읽기 어려우므로 자리만 유지하고 숨긴다 */}
           <p className={`mt-1 text-muted-foreground ${currentSong ? "invisible" : ""}`}>

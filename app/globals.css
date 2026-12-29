@@ -206,6 +206,12 @@ html.light::after {
     }
   }
 
+  /* 앨범 배경은 강조색과 색조가 같아 묻히기 쉬우므로, 글자색을 섞어 밝기 차이를 벌린다 */
+  .text-on-album {
+    color: color-mix(in srgb, hsl(var(--accent)) 75%, hsl(var(--foreground)));
+    transition: color 0.5s ease;
+  }
+
   .animate-scale-in {
     animation: scale-in 0.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     opacity: 0;
