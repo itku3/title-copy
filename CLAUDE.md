@@ -37,6 +37,7 @@ title-copy/
 │   ├── clipboard.ts          # 클립보드 복사 유틸리티
 │   ├── color-extractor.ts    # 앨범 색상 추출 유틸리티
 │   ├── i18n.ts               # 번역 데이터 (EN/KO/JA)
+│   ├── track-address.mjs     # 결과 주소(?track=)와 곡 URL 변환
 │   ├── spotify-track-url.mjs # Spotify 링크 판별/추출
 │   ├── use-copy.tsx          # 복사 결과 상태 훅
 │   └── utils.ts              # cn() 유틸리티
@@ -65,6 +66,7 @@ title-copy/
 ### 4. 뒤로가기 버튼
 - 곡 정보 표시 시 왼쪽 상단에 뒤로가기 버튼 표시
 - 클릭 시 메인 화면으로 복귀
+- 결과 주소는 `/?track=ID`. 새로고침하면 다시 불러오고, 브라우저 뒤로가기는 메인으로 돌아간다
 
 ### 5. 앨범 자켓 이미지 보호
 - 우클릭 방지

@@ -8,6 +8,7 @@ import { ArrowLeft } from "lucide-react";
 import { History, songKey, type SongData } from "./components/History";
 import { InputError, type InputProblem } from "./components/InputError";
 import type { TranslationKey } from "@/lib/i18n";
+import { fromAddress, toAddress } from "@/lib/track-address.mjs";
 import { useLanguage } from "@/context/LanguageContext";
 import { useDynamicColor } from "@/context/DynamicColorContext";
 
@@ -24,6 +25,9 @@ const FETCH_ERRORS: Record<string, TranslationKey> = {
   "Request timed out": "requestTimedOut",
   "Rate limited by Spotify": "rateLimitedBySpotify",
 };
+
+// 첫 화면에서 결과로 넘어올 때 쌓은 방문 기록인지 표시한다. 새로고침해도 유지된다.
+const PUSHED_STATE = "pushedResult";
 
 // 저장된 값이 깨져 있어도 화면은 열려야 한다
 const isSongData = (value: unknown): value is SongData => {
@@ -56,6 +60,7 @@ export default function Home() {
   const [historyLoaded, setHistoryLoaded] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const copyAllRef = useRef<HTMLButtonElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const requestRef = useRef(0);
   // 조회가 끝나 화면이 바뀐 뒤 포커스를 옮길 곳
   const pendingFocusRef = useRef<"result" | "input" | null>(null);
@@ -112,7 +117,7 @@ export default function Home() {
   // [rerender-memo] useCallback으로 핸들러를 메모이제이션
   // → InputLink(React.memo)에 props로 전달될 때 참조 동일성을 보장하여
   //   부모 렌더링 시 자식 컴포넌트의 불필요한 리렌더링을 방지
-  const fetchTitle = useCallback(async (url: string) => {
+  const fetchTitle = useCallback(async (url: string, fromHistoryEntry = false) => {
     const request = ++requestRef.current;
     setLookup("loading");
     setProblem(null);
@@ -137,6 +142,16 @@ export default function Home() {
         artist: data.artist,
         imgURL: data.imgURL,
       };
+
+      // 뒤로가기 한 번이면 첫 화면이 되도록 결과끼리는 기록을 덮어쓴다
+      const address = toAddress(data.url);
+      if (!fromHistoryEntry && address !== "/") {
+        if (new URLSearchParams(window.location.search).has("track")) {
+          window.history.replaceState(window.history.state, "", address);
+        } else {
+          window.history.pushState({ [PUSHED_STATE]: true }, "", address);
+        }
+      }
 
       pendingFocusRef.current = "result";
       setLookup("found");
@@ -176,14 +191,48 @@ export default function Home() {
     if (canAutoFocusInput()) inputRef.current?.focus();
   }, [t]);
 
-  const handleBack = useCallback(() => {
+  const showHome = useCallback(() => {
     // 진행 중인 조회가 뒤늦게 결과 화면을 다시 띄우지 않도록 무효화
     requestRef.current++;
     setLookup("idle");
     setCurrentSong(null);
+    setProblem(null);
     resetColors();
+    // 눌렀던 뒤로 버튼이 사라지므로 포커스를 옮긴다. 터치 기기는 키보드가 뜨지 않게 제목으로 보낸다.
     if (canAutoFocusInput()) inputRef.current?.focus();
+    else headingRef.current?.focus({ preventScroll: true });
   }, [resetColors]);
+
+  const handleBack = useCallback(() => {
+    if (window.history.state?.[PUSHED_STATE]) {
+      window.history.back();
+      return;
+    }
+    // 결과 주소로 바로 들어온 경우에는 돌아갈 기록이 없다
+    window.history.replaceState(null, "", "/");
+    showHome();
+  }, [showHome]);
+
+  // 새로고침, 주소로 바로 진입, 브라우저의 뒤로/앞으로를 주소에 맞춰 반영한다
+  useEffect(() => {
+    const showAddress = () => {
+      const url = fromAddress(window.location.search);
+      if (url) void fetchTitle(url, true);
+      else showHome();
+    };
+
+    window.addEventListener("popstate", showAddress);
+    return () => window.removeEventListener("popstate", showAddress);
+  }, [fetchTitle, showHome]);
+
+  const openedRef = useRef(false);
+  useEffect(() => {
+    if (openedRef.current) return;
+    openedRef.current = true;
+    const url = fromAddress(window.location.search);
+    // 마운트가 끝난 뒤 조회해 effect 안에서 state를 바로 바꾸지 않는다
+    if (url) queueMicrotask(() => void fetchTitle(url, true));
+  }, [fetchTitle]);
 
   return (
     <main className="min-h-screen relative overflow-hidden">
@@ -210,7 +259,7 @@ export default function Home() {
       {/* 제목과 검색창은 모든 상태에서 같은 자리에 있고, 결과는 항상 그 아래에 나타난다 */}
       <div className="relative z-10 w-full max-w-lg min-h-screen mx-auto flex flex-col gap-4 pt-24 sm:pt-[14vh] pb-16 px-4">
         <div className="mb-2 text-center">
-          <h1 className="font-display font-black text-3xl sm:text-4xl tracking-tight text-foreground">
+          <h1 ref={headingRef} tabIndex={-1} className="outline-none font-display font-black text-3xl sm:text-4xl tracking-tight text-foreground">
             Spotify <span className={currentSong ? undefined : "text-accent"}>Copy</span>
           </h1>
           {/* 앨범 배경 위에서는 읽기 어려우므로 자리만 유지하고 숨긴다 */}
