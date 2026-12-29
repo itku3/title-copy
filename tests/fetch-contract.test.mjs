@@ -2,25 +2,41 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  isAllowedSpotifyUrl,
+  getSpotifyUrlError,
   sanitizeSpotifyImageUrl,
   parseSpotifyTrackHtml,
   mapSpotifyFetchError,
 } from "../lib/spotify-fetch-contract.mjs";
 
-test("accepts only https Spotify track URLs on open.spotify.com", () => {
+test("accepts Spotify track links", () => {
+  assert.equal(getSpotifyUrlError("https://open.spotify.com/track/123"), null);
   assert.equal(
-    isAllowedSpotifyUrl("https://open.spotify.com/track/123"),
-    true
+    getSpotifyUrlError("https://open.spotify.com/intl-ko/track/123?si=abc"),
+    null
   );
-  assert.equal(
-    isAllowedSpotifyUrl("http://open.spotify.com/track/123"),
-    false
-  );
-  assert.equal(
-    isAllowedSpotifyUrl("https://example.com/track/123"),
-    false
-  );
+});
+
+test("reports Spotify links that are not tracks separately", () => {
+  for (const path of ["album/123", "playlist/123", "artist/123", "intl-ko/album/123", "track/", ""]) {
+    assert.equal(
+      getSpotifyUrlError(`https://open.spotify.com/${path}`),
+      "Not a track link",
+      path
+    );
+  }
+});
+
+test("rejects insecure, foreign and malformed URLs", () => {
+  for (const url of [
+    "http://open.spotify.com/track/123",
+    "https://example.com/track/123",
+    "https://open.spotify.com.evil.com/track/123",
+    "https://evil.com/?u=https://open.spotify.com/track/123",
+    "https://127.0.0.1/track/123",
+    "not a url",
+  ]) {
+    assert.equal(getSpotifyUrlError(url), "Invalid or disallowed URL", url);
+  }
 });
 
 test("sanitizes artwork URLs against the Spotify host allowlist", () => {
@@ -82,6 +98,15 @@ test("maps Spotify rate limiting to 429", () => {
     status: 429,
     body: { error: "Rate limited by Spotify" },
   });
+});
+
+test("maps missing tracks to 404", () => {
+  for (const status of [400, 404]) {
+    assert.deepEqual(mapSpotifyFetchError({ response: { status } }), {
+      status: 404,
+      body: { error: "Track not found" },
+    });
+  }
 });
 
 test("maps unknown failures to 500", () => {

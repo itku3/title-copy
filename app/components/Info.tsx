@@ -1,10 +1,9 @@
 "use client";
 import Image from "next/image";
 import React, { useEffect, useState } from "react";
-import { toast } from "sonner";
 import { Check, Copy, CornerDownLeft, Music } from "lucide-react";
-import { copyToClipboard } from "@/lib/clipboard";
 import { useLanguage } from "@/context/LanguageContext";
+import { useCopy } from "@/lib/use-copy";
 
 const COPIED_FEEDBACK_MS = 2000;
 
@@ -32,6 +31,7 @@ const preventDefault = (e: React.SyntheticEvent) => e.preventDefault();
 // [rerender-memo] React.memo로 래핑하여 props가 변경될 때만 리렌더링
 export const Info: React.FC<InfoProps> = React.memo(({ title, artist, imgURL, copyAllRef }) => {
   const { t } = useLanguage();
+  const copy = useCopy();
   const [copied, setCopied] = useState<CopyTarget | null>(null);
   const info = `${title} - ${artist}`;
 
@@ -42,13 +42,7 @@ export const Info: React.FC<InfoProps> = React.memo(({ title, artist, imgURL, co
   }, [copied]);
 
   const handleCopy = async (target: CopyTarget, text: string, label: string) => {
-    const success = await copyToClipboard(text);
-    if (success) {
-      setCopied(target);
-      toast.success(`${label} ${t("copied")}`, {
-        description: text,
-      });
-    }
+    if (await copy(text, label)) setCopied(target);
   };
 
   const parts = [

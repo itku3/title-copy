@@ -6,7 +6,7 @@ import { Settings } from "./components/Settings";
 import { AlbumBackground } from "./components/AlbumBackground";
 import { Toaster, toast } from "sonner";
 import { Copy, Music, User, Clock, ArrowLeft, Trash2 } from "lucide-react";
-import { copyToClipboard } from "@/lib/clipboard";
+import { useCopy } from "@/lib/use-copy";
 import { useLanguage } from "@/context/LanguageContext";
 import { useDynamicColor } from "@/context/DynamicColorContext";
 
@@ -36,7 +36,9 @@ const canAutoFocusInput = () =>
 export default function Home() {
   const [currentSong, setCurrentSong] = useState<SongData | null>(null);
   const [history, setHistory] = useState<SongData[]>([]);
-  const [isFetching, setIsFetching] = useState(false);
+  // 실패하면 이전 결과가 다시 보이므로, 이번 조회의 성공 여부는 currentSong과 따로 관리한다
+  const [lookup, setLookup] = useState<"idle" | "loading" | "found">("idle");
+  const isFetching = lookup === "loading";
   // 서버/클라이언트 hydration 불일치 방지: 마운트 후에만 localStorage를 읽음
   const [historyLoaded, setHistoryLoaded] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -45,12 +47,17 @@ export default function Home() {
   // 조회가 끝나 화면이 바뀐 뒤 포커스를 옮길 곳
   const pendingFocusRef = useRef<"result" | "input" | null>(null);
   const { t } = useLanguage();
+  const copy = useCopy();
   const { extractAndApplyColors, resetColors } = useDynamicColor();
 
   const getFetchErrorMessage = useCallback((error: string | undefined) => {
     switch (error) {
       case "Invalid or disallowed URL":
         return t("invalidSpotifyUrl");
+      case "Not a track link":
+        return t("trackLinksOnly");
+      case "Track not found":
+        return t("trackNotFound");
       case "Unexpected content type":
         return t("unexpectedContentType");
       case "Unable to fetch song details":
@@ -59,10 +66,8 @@ export default function Home() {
         return t("requestTimedOut");
       case "Rate limited by Spotify":
         return t("rateLimitedBySpotify");
-      case "Failed to fetch title":
-        return t("failedToFetchTitle");
       default:
-        return error ?? t("networkError");
+        return t("failedToFetchTitle");
     }
   }, [t]);
 
@@ -115,20 +120,22 @@ export default function Home() {
   //   부모 렌더링 시 자식 컴포넌트의 불필요한 리렌더링을 방지
   const fetchTitle = useCallback(async (url: string) => {
     const request = ++requestRef.current;
-    setIsFetching(true);
+    setLookup("loading");
     toast.dismiss();
 
     try {
       const response = await fetch(
         `/api/fetch?url=${encodeURIComponent(url)}`
       );
-      const data = await response.json();
+      // 서버 장애 시 JSON이 아닌 오류 페이지가 올 수 있다
+      const data = await response.json().catch(() => null);
       if (request !== requestRef.current) return false;
 
-      if (!response.ok) {
+      if (!response.ok || !data) {
         pendingFocusRef.current = "input";
+        setLookup("idle");
         toast.error(t("errorOccurred"), {
-          description: getFetchErrorMessage(data.error),
+          description: getFetchErrorMessage(data?.error),
         });
         return false;
       }
@@ -140,6 +147,7 @@ export default function Home() {
       };
 
       pendingFocusRef.current = "result";
+      setLookup("found");
       setCurrentSong(songData);
       setHistory((prev) => [...prev, songData].slice(-HISTORY_MAX));
       if (songData.imgURL) {
@@ -151,24 +159,14 @@ export default function Home() {
     } catch {
       if (request !== requestRef.current) return false;
       pendingFocusRef.current = "input";
+      setLookup("idle");
       toast.error(t("requestFailed"), { description: t("networkError") });
       return false;
-    } finally {
-      if (request === requestRef.current) setIsFetching(false);
     }
   }, [extractAndApplyColors, getFetchErrorMessage, resetColors, t]);
 
   // [rerender-functional-setstate] 히스토리 항목 추가 시 함수형 setState 사용(fetchTitle 내부)
   // → prev 참조를 직접 받아 최신 상태 기반으로 업데이트하므로 stale closure 문제 없음
-  // [rerender-memo] 복사 핸들러 메모이제이션 - t 의존성만 있어 언어 변경 시에만 재생성
-  const handleCopy = useCallback(async (text: string, label: string) => {
-    const success = await copyToClipboard(text);
-    if (success) {
-      toast.success(`${label} ${t("copied")}`, {
-        description: text,
-      });
-    }
-  }, [t]);
 
   // [rerender-memo] 의존성이 없는 핸들러는 빈 배열로 한 번만 생성
   const clearHistory = useCallback(() => {
@@ -179,7 +177,7 @@ export default function Home() {
   const handleBack = useCallback(() => {
     // 진행 중인 조회가 뒤늦게 결과 화면을 다시 띄우지 않도록 무효화
     requestRef.current++;
-    setIsFetching(false);
+    setLookup("idle");
     setCurrentSong(null);
     resetColors();
     if (canAutoFocusInput()) inputRef.current?.focus();
@@ -240,6 +238,11 @@ export default function Home() {
           </p>
         </div>
 
+        <p role="status" className="sr-only">
+          {lookup === "loading" && t("searchLoading")}
+          {lookup === "found" && t("songFound")}
+        </p>
+
         <InputLink
           inputRef={inputRef}
           isSubmitting={isFetching}
@@ -298,7 +301,7 @@ export default function Home() {
                   <div className="flex gap-2">
                     <button
                       onClick={() =>
-                        handleCopy(`${song.title} - ${song.artist}`, t("all"))
+                        copy(`${song.title} - ${song.artist}`, t("all"))
                       }
                       className="flex-1 flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium rounded-xl btn-secondary whitespace-nowrap"
                     >
@@ -307,7 +310,7 @@ export default function Home() {
                     </button>
 
                     <button
-                      onClick={() => handleCopy(song.title, t("song"))}
+                      onClick={() => copy(song.title, t("song"))}
                       className="flex-1 flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium rounded-xl btn-secondary whitespace-nowrap"
                     >
                       <Music className="w-3.5 h-3.5 shrink-0" />
@@ -315,7 +318,7 @@ export default function Home() {
                     </button>
 
                     <button
-                      onClick={() => handleCopy(song.artist, t("artist"))}
+                      onClick={() => copy(song.artist, t("artist"))}
                       className="flex-1 flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium rounded-xl btn-secondary whitespace-nowrap"
                     >
                       <User className="w-3.5 h-3.5 shrink-0" />

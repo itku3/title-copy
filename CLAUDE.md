@@ -35,7 +35,8 @@ title-copy/
 │   ├── clipboard.ts          # 클립보드 복사 유틸리티
 │   ├── color-extractor.ts    # 앨범 색상 추출 유틸리티
 │   ├── i18n.ts               # 번역 데이터 (EN/KO/JA)
-│   ├── spotify-track-url.mjs # 곡 링크 판별 (클라이언트용)
+│   ├── spotify-track-url.mjs # 곡 링크 판별 (서버/클라이언트 공용)
+│   ├── use-copy.tsx          # 복사 + 성공/실패 알림 훅
 │   └── utils.ts              # cn() 유틸리티
 └── tailwind.config.ts        # Tailwind 설정
 ```

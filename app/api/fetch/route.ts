@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import axios from "axios";
 
 import {
-  isAllowedSpotifyUrl,
+  getSpotifyUrlError,
   parseSpotifyTrackHtml,
   mapSpotifyFetchError,
 } from "@/lib/spotify-fetch-contract.mjs";
@@ -15,11 +15,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "URL is required" }, { status: 400 });
   }
 
-  if (!isAllowedSpotifyUrl(url)) {
-    return NextResponse.json(
-      { error: "Invalid or disallowed URL" },
-      { status: 400 }
-    );
+  const urlError = getSpotifyUrlError(url);
+
+  if (urlError) {
+    return NextResponse.json({ error: urlError }, { status: 400 });
   }
 
   try {
