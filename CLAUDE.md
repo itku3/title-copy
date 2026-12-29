@@ -35,6 +35,7 @@ title-copy/
 │   ├── clipboard.ts          # 클립보드 복사 유틸리티
 │   ├── color-extractor.ts    # 앨범 색상 추출 유틸리티
 │   ├── i18n.ts               # 번역 데이터 (EN/KO/JA)
+│   ├── spotify-track-url.mjs # 곡 링크 판별 (클라이언트용)
 │   └── utils.ts              # cn() 유틸리티
 └── tailwind.config.ts        # Tailwind 설정
 ```
@@ -43,6 +44,8 @@ title-copy/
 
 ### 1. Spotify 곡 정보 추출
 - Spotify 트랙 URL 입력 시 제목, 아티스트, 앨범 이미지 추출
+- 곡 링크는 페이지 어디에 붙여넣어도 바로 조회하고, 결과가 나오면 "전체 복사"로 포커스 이동
+- 입력창이 비어 있으면 검색 버튼이 "붙여넣기" 버튼으로 동작
 - `/api/fetch` 엔드포인트에서 Cheerio로 HTML 파싱
 
 ### 2. 복사 기능
@@ -96,7 +99,6 @@ title-copy/
 ### Custom Utilities
 - `.glass`: 글래스모피즘 효과
 - `.glow-accent`: 민트 그린 글로우 효과
-- `.glow-text`: 텍스트 글로우
 - `.album-bg`: 앨범 배경 블러 효과
 - `.album-bg-image`: 배경 이미지 스타일
 - `.album-bg-overlay`: 적응형 오버레이

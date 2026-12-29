@@ -1,11 +1,11 @@
 "use client";
-import { useState, useEffect, useCallback, useMemo } from "react";
-import { Info } from "./components/Info";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { Info, InfoSkeleton } from "./components/Info";
 import { InputLink } from "./components/InputLink";
 import { Settings } from "./components/Settings";
 import { AlbumBackground } from "./components/AlbumBackground";
 import { Toaster, toast } from "sonner";
-import { Copy, Music, User, Clock, Disc3, ArrowLeft, Trash2 } from "lucide-react";
+import { Copy, Music, User, Clock, ArrowLeft, Trash2 } from "lucide-react";
 import { copyToClipboard } from "@/lib/clipboard";
 import { useLanguage } from "@/context/LanguageContext";
 import { useDynamicColor } from "@/context/DynamicColorContext";
@@ -29,12 +29,21 @@ const DecorativeBackground = (
   </div>
 );
 
+// 터치 기기에서는 자동 포커스가 키보드를 띄워 화면을 가리므로 제외
+const canAutoFocusInput = () =>
+  window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
 export default function Home() {
   const [currentSong, setCurrentSong] = useState<SongData | null>(null);
   const [history, setHistory] = useState<SongData[]>([]);
   const [isFetching, setIsFetching] = useState(false);
   // 서버/클라이언트 hydration 불일치 방지: 마운트 후에만 localStorage를 읽음
   const [historyLoaded, setHistoryLoaded] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const copyAllRef = useRef<HTMLButtonElement>(null);
+  const requestRef = useRef(0);
+  // 조회가 끝나 화면이 바뀐 뒤 포커스를 옮길 곳
+  const pendingFocusRef = useRef<"result" | "input" | null>(null);
   const { t } = useLanguage();
   const { extractAndApplyColors, resetColors } = useDynamicColor();
 
@@ -56,6 +65,23 @@ export default function Home() {
         return error ?? t("networkError");
     }
   }, [t]);
+
+  useEffect(() => {
+    if (canAutoFocusInput()) inputRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (isFetching) return;
+    const target = pendingFocusRef.current;
+    pendingFocusRef.current = null;
+
+    if (target === "input") {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    } else if (target === "result" && !document.activeElement?.closest('[role="menu"]')) {
+      copyAllRef.current?.focus();
+    }
+  }, [isFetching]);
 
   // 마운트 후 localStorage에서 히스토리 로드
   useEffect(() => {
@@ -88,15 +114,19 @@ export default function Home() {
   // → InputLink(React.memo)에 props로 전달될 때 참조 동일성을 보장하여
   //   부모 렌더링 시 자식 컴포넌트의 불필요한 리렌더링을 방지
   const fetchTitle = useCallback(async (url: string) => {
+    const request = ++requestRef.current;
     setIsFetching(true);
+    toast.dismiss();
 
     try {
       const response = await fetch(
         `/api/fetch?url=${encodeURIComponent(url)}`
       );
       const data = await response.json();
+      if (request !== requestRef.current) return false;
 
       if (!response.ok) {
+        pendingFocusRef.current = "input";
         toast.error(t("errorOccurred"), {
           description: getFetchErrorMessage(data.error),
         });
@@ -109,6 +139,7 @@ export default function Home() {
         imgURL: data.imgURL,
       };
 
+      pendingFocusRef.current = "result";
       setCurrentSong(songData);
       setHistory((prev) => [...prev, songData].slice(-HISTORY_MAX));
       if (songData.imgURL) {
@@ -118,10 +149,12 @@ export default function Home() {
       }
       return true;
     } catch {
+      if (request !== requestRef.current) return false;
+      pendingFocusRef.current = "input";
       toast.error(t("requestFailed"), { description: t("networkError") });
       return false;
     } finally {
-      setIsFetching(false);
+      if (request === requestRef.current) setIsFetching(false);
     }
   }, [extractAndApplyColors, getFetchErrorMessage, resetColors, t]);
 
@@ -144,8 +177,12 @@ export default function Home() {
   }, [t]);
 
   const handleBack = useCallback(() => {
+    // 진행 중인 조회가 뒤늦게 결과 화면을 다시 띄우지 않도록 무효화
+    requestRef.current++;
+    setIsFetching(false);
     setCurrentSong(null);
     resetColors();
+    if (canAutoFocusInput()) inputRef.current?.focus();
   }, [resetColors]);
 
   // [rerender-derived-state] 파생 데이터(역순 목록)를 useMemo로 캐싱
@@ -191,36 +228,33 @@ export default function Home() {
         }}
       />
 
-      <div className="relative z-10 w-screen min-h-screen flex flex-col items-center justify-center py-16 px-4">
-        {currentSong ? (
-          <div className="animate-reveal">
-            <Info {...currentSong} />
-          </div>
-        ) : (
-          <div className="text-center animate-fade-in">
-            {/* Animated icon */}
-            <div className="relative inline-flex items-center justify-center mb-8">
-              <div className="absolute inset-0 w-24 h-24 bg-accent/20 blob animate-pulse-soft" />
-              <div className="relative w-24 h-24 flex items-center justify-center neo-card rounded-3xl glow-accent">
-                <Disc3 className="w-12 h-12 text-accent animate-[spin_8s_linear_infinite]" />
-              </div>
-            </div>
+      {/* 제목과 검색창은 모든 상태에서 같은 자리에 있고, 결과는 항상 그 아래에 나타난다 */}
+      <div className="relative z-10 w-full max-w-lg min-h-screen mx-auto flex flex-col gap-4 pt-24 sm:pt-[14vh] pb-16 px-4">
+        <div className="mb-2 text-center">
+          <h1 className="font-display font-black text-3xl sm:text-4xl tracking-tight text-foreground">
+            Spotify <span className={currentSong ? undefined : "text-accent"}>Copy</span>
+          </h1>
+          {/* 앨범 배경 위에서는 읽기 어려우므로 자리만 유지하고 숨긴다 */}
+          <p className={`mt-1 text-muted-foreground ${currentSong ? "invisible" : ""}`}>
+            {t("subtitle")}
+          </p>
+        </div>
 
-            {/* Title */}
-            <h1 className="font-display font-black text-5xl md:text-6xl mb-4 tracking-tight">
-              <span className="text-foreground">Spotify</span>
-              <span className="text-accent glow-text ml-2">Copy</span>
-            </h1>
-            <p className="text-muted-foreground text-lg max-w-md mx-auto leading-relaxed">
-              {t("subtitle")}
-            </p>
-          </div>
+        <InputLink
+          inputRef={inputRef}
+          isSubmitting={isFetching}
+          hasResult={currentSong !== null}
+          onFetchTitle={fetchTitle}
+        />
+
+        {isFetching ? (
+          <InfoSkeleton />
+        ) : (
+          currentSong && <Info {...currentSong} copyAllRef={copyAllRef} />
         )}
 
-        <InputLink isSubmitting={isFetching} onFetchTitle={fetchTitle} />
-
         {history.length > 0 && (
-          <div className="w-full max-w-lg neo-card rounded-3xl p-6 animate-slide-up stagger-3">
+          <div className="w-full mt-4 neo-card rounded-3xl p-4 sm:p-6 animate-slide-up stagger-3">
             <div className="flex items-center gap-3 mb-5 pb-4 border-b border-border/50">
               <div className="w-8 h-8 rounded-xl bg-accent/10 flex items-center justify-center">
                 <Clock className="w-4 h-4 text-accent" />
@@ -266,7 +300,7 @@ export default function Home() {
                       onClick={() =>
                         handleCopy(`${song.title} - ${song.artist}`, t("all"))
                       }
-                      className="flex-1 flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium rounded-xl btn-accent whitespace-nowrap"
+                      className="flex-1 flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium rounded-xl btn-secondary whitespace-nowrap"
                     >
                       <Copy className="w-3.5 h-3.5 shrink-0" />
                       {t("all")}

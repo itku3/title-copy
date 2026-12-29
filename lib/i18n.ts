@@ -8,6 +8,10 @@ export const translations = {
       "Paste a Spotify track URL to copy the song title and artist in one click.",
     placeholder: "Enter Spotify URL",
     search: "Search",
+    paste: "Paste",
+    copy: "Copy",
+    noTrackLinkInClipboard: "No Spotify track link in your clipboard.",
+    noTrackLinkInClipboardHint: "Copy a track link in Spotify, then try again.",
     history: "History",
     copyAll: "Copy All",
     song: "Title",
@@ -24,8 +28,6 @@ export const translations = {
     switchToDarkMode: "Switch to dark mode",
     selectLanguage: "Select language",
     languageMenu: "Language",
-    nowPlaying: "Now Playing",
-    albumArt: "album art",
     ogBadgePasteUrl: "Paste Spotify URL",
     ogBadgeCopyTitleArtist: "Copy Title & Artist",
     ogBadgeRecentHistory: "Recent History",
@@ -48,6 +50,10 @@ export const translations = {
       "Spotify 트랙 URL을 붙여넣고 곡명과 아티스트를 클릭 한 번으로 복사하세요.",
     placeholder: "Spotify URL을 입력하세요",
     search: "검색",
+    paste: "붙여넣기",
+    copy: "복사",
+    noTrackLinkInClipboard: "클립보드에 Spotify 곡 링크가 없습니다.",
+    noTrackLinkInClipboardHint: "Spotify에서 곡 링크를 복사한 뒤 다시 시도하세요.",
     history: "기록",
     copyAll: "전체 복사",
     song: "곡명",
@@ -64,8 +70,6 @@ export const translations = {
     switchToDarkMode: "다크 모드로 전환",
     selectLanguage: "언어 선택",
     languageMenu: "언어",
-    nowPlaying: "지금 재생 중",
-    albumArt: "앨범 아트",
     ogBadgePasteUrl: "Spotify URL 붙여넣기",
     ogBadgeCopyTitleArtist: "곡명과 아티스트 복사",
     ogBadgeRecentHistory: "최근 기록",
@@ -88,6 +92,10 @@ export const translations = {
       "SpotifyのトラックURLを貼り付けて、曲名とアーティスト名をワンクリックでコピー。",
     placeholder: "Spotify URLを入力",
     search: "検索",
+    paste: "貼り付け",
+    copy: "コピー",
+    noTrackLinkInClipboard: "クリップボードにSpotifyの曲リンクがありません。",
+    noTrackLinkInClipboardHint: "Spotifyで曲のリンクをコピーしてから、もう一度お試しください。",
     history: "履歴",
     copyAll: "全てコピー",
     song: "曲名",
@@ -104,8 +112,6 @@ export const translations = {
     switchToDarkMode: "ダークモードに切り替え",
     selectLanguage: "言語を選択",
     languageMenu: "言語",
-    nowPlaying: "再生中",
-    albumArt: "アルバムアート",
     ogBadgePasteUrl: "Spotify URLを貼り付け",
     ogBadgeCopyTitleArtist: "曲名とアーティストをコピー",
     ogBadgeRecentHistory: "最近の履歴",
@@ -138,15 +144,4 @@ export const detectLocale = (): Locale => {
 
 export const getTranslation = (locale: Locale, key: TranslationKey): string => {
   return translations[locale][key];
-};
-
-export const getAlbumArtAlt = (locale: Locale, title: string): string => {
-  switch (locale) {
-    case "ko":
-      return `${title} ${translations.ko.albumArt}`;
-    case "ja":
-      return `${title}の${translations.ja.albumArt}`;
-    default:
-      return `${title} ${translations.en.albumArt}`;
-  }
 };
