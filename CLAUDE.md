@@ -55,7 +55,7 @@ title-copy/
 - 네이티브 Clipboard API 사용 (`lib/clipboard.ts`)
 
 ### 3. History
-- 검색한 곡 목록 localStorage에 영구 저장
+- 검색한 곡 목록 localStorage에 영구 저장 (같은 곡은 중복 없이 맨 위로)
 - 각 항목에서 바로 복사 가능
 
 ### 4. 뒤로가기 버튼
@@ -99,8 +99,8 @@ title-copy/
 - `--primary`, `--accent`: 파스텔 민트 그린 (다크: #6FC7A7, 라이트: #2B7351)
 
 ### Custom Utilities
-- `.glass`: 글래스모피즘 효과
-- `.glow-accent`: 민트 그린 글로우 효과
+- `.neo-card`: 카드 배경/테두리/그림자
+- `.btn-accent`, `.btn-secondary`: 주 버튼/보조 버튼
 - `.album-bg`: 앨범 배경 블러 효과
 - `.album-bg-image`: 배경 이미지 스타일
 - `.album-bg-overlay`: 적응형 오버레이

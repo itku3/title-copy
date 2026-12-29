@@ -72,21 +72,18 @@ export const Settings = React.memo(() => {
   const currentLang = languages.find((l) => l.code === locale);
 
   return (
-    <div className="fixed top-5 right-5 flex items-center gap-3 z-50">
+    <div className="absolute md:fixed top-5 right-5 flex items-center gap-3 z-50">
       {/* Theme toggle */}
       <button
         onClick={toggleTheme}
-        className="relative p-3 rounded-xl neo-card overflow-hidden group transition-all duration-300 hover:glow-accent-sm"
+        className="p-3 rounded-xl neo-card hover:border-accent/60 active:border-accent transition-colors duration-200"
         aria-label={theme === "dark" ? t("switchToLightMode") : t("switchToDarkMode")}
       >
-        <div className="absolute inset-0 bg-gradient-to-br from-accent/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-        <div className="relative">
-          {theme === "dark" ? (
-            <Sun className="w-5 h-5 text-accent transition-transform duration-500 group-hover:rotate-180" aria-hidden="true" />
-          ) : (
-            <Moon className="w-5 h-5 text-accent transition-transform duration-300 group-hover:rotate-[-20deg]" aria-hidden="true" />
-          )}
-        </div>
+        {theme === "dark" ? (
+          <Sun className="w-5 h-5 text-accent" aria-hidden="true" />
+        ) : (
+          <Moon className="w-5 h-5 text-accent" aria-hidden="true" />
+        )}
       </button>
 
       {/* Language selector */}
@@ -94,15 +91,14 @@ export const Settings = React.memo(() => {
         <button
           ref={triggerRef}
           onClick={() => setShowLangMenu((v) => !v)}
-          className="relative p-3 rounded-xl neo-card overflow-hidden group transition-all duration-300 hover:glow-accent-sm flex items-center gap-2.5"
+          className="p-3 rounded-xl neo-card hover:border-accent/60 active:border-accent transition-colors duration-200 flex items-center gap-2.5"
           aria-label={t("selectLanguage")}
           aria-haspopup="true"
           aria-expanded={showLangMenu}
           aria-controls={menuId}
         >
-          <div className="absolute inset-0 bg-gradient-to-br from-accent/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-          <Languages className="relative w-5 h-5 text-accent" aria-hidden="true" />
-          <span className="relative text-sm font-semibold text-foreground tracking-wide">
+          <Languages className="w-5 h-5 text-accent" aria-hidden="true" />
+          <span className="text-sm font-semibold text-foreground tracking-wide">
             {currentLang?.native}
           </span>
         </button>
@@ -132,7 +128,7 @@ export const Settings = React.memo(() => {
                   triggerRef.current?.focus();
                 }}
                 className={`
-                  w-full px-4 py-3 text-left text-sm transition-all duration-200
+                  w-full px-4 py-3 text-left text-sm transition-colors duration-200 focus-visible:!-outline-offset-2
                   flex items-center justify-between gap-3
                   ${locale === lang.code
                     ? "text-accent bg-accent/10 font-medium"

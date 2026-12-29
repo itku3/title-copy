@@ -1,6 +1,8 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
+  // 터치 기기에서 누른 뒤 hover 스타일이 남지 않게 한다
+  future: { hoverOnlyWhenSupported: true },
     darkMode: ["class"],
     content: [
     "./pages/**/*.{js,ts,jsx,tsx,mdx}",
@@ -72,14 +74,6 @@ const config: Config = {
   				'4': 'hsl(var(--chart-4))',
   				'5': 'hsl(var(--chart-5))'
   			}
-  		},
-  		animation: {
-  			'float': 'float 8s ease-in-out infinite',
-  			'pulse-soft': 'pulse-soft 3s ease-in-out infinite',
-  			'slide-up': 'slide-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards',
-  			'fade-in': 'fade-in 0.5s ease-out forwards',
-  			'scale-in': 'scale-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards',
-  			'reveal': 'reveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards',
   		},
   		transitionDuration: {
   			'400': '400ms',

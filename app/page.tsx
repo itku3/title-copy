@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { Info, InfoSkeleton } from "./components/Info";
 import { InputLink } from "./components/InputLink";
@@ -12,6 +13,8 @@ import { useDynamicColor } from "@/context/DynamicColorContext";
 
 const HISTORY_STORAGE_KEY = "spotify-copy-history";
 const HISTORY_MAX = 50;
+
+const preventDefault = (e: React.SyntheticEvent) => e.preventDefault();
 
 interface SongData {
   title: string;
@@ -149,7 +152,15 @@ export default function Home() {
       pendingFocusRef.current = "result";
       setLookup("found");
       setCurrentSong(songData);
-      setHistory((prev) => [...prev, songData].slice(-HISTORY_MAX));
+      // 같은 곡을 다시 조회하면 중복으로 쌓지 않고 맨 위로 올린다
+      setHistory((prev) =>
+        [
+          ...prev.filter(
+            (song) => song.title !== songData.title || song.artist !== songData.artist
+          ),
+          songData,
+        ].slice(-HISTORY_MAX)
+      );
       if (songData.imgURL) {
         void extractAndApplyColors(songData.imgURL);
       } else {
@@ -207,15 +218,17 @@ export default function Home() {
           onClick={handleBack}
           aria-label={t("backToSearch")}
           title={t("backToSearch")}
-          className="fixed top-6 left-6 z-50 w-10 h-10 flex items-center justify-center rounded-xl bg-card/80 backdrop-blur-sm border border-border/50 text-muted-foreground hover:text-accent hover:border-accent/30 transition-all duration-300"
+          className="absolute md:fixed top-5 left-5 z-50 p-3 rounded-xl neo-card text-foreground hover:border-accent/60 active:border-accent transition-colors duration-200"
         >
-          <ArrowLeft className="w-5 h-5" />
+          <ArrowLeft className="w-5 h-5" aria-hidden="true" />
         </button>
       )}
 
       <Toaster
         richColors
         position="top-center"
+        // 모바일에서는 알림이 화면 폭을 채우므로 상단 버튼을 가리지 않게 내린다
+        mobileOffset={{ top: 72 }}
         toastOptions={{
           // 강조색은 앨범에 따라 빨강이 될 수도 있어 성공/실패 색은 고정한다
           classNames: {
@@ -262,73 +275,80 @@ export default function Home() {
         )}
 
         {history.length > 0 && (
-          <div className="w-full mt-4 neo-card rounded-3xl p-4 sm:p-6 animate-slide-up stagger-3">
-            <div className="flex items-center gap-3 mb-5 pb-4 border-b border-border/50">
+          <div className="w-full mt-4 neo-card rounded-3xl p-4 sm:p-6 animate-in fade-in duration-200">
+            <div className="flex items-center gap-3 pb-3 border-b border-border">
               <div className="w-8 h-8 rounded-xl bg-accent/10 flex items-center justify-center">
-                <Clock className="w-4 h-4 text-accent" />
+                <Clock className="w-4 h-4 text-accent" aria-hidden="true" />
               </div>
               <h2 className="font-display font-semibold text-xl text-foreground">
                 {t("history")}
               </h2>
-              <span className="ml-auto text-sm text-muted-foreground font-medium bg-muted/50 px-3 py-1 rounded-full">
+              <span className="ml-auto text-sm text-muted-foreground font-medium tabular-nums bg-muted/50 px-3 py-1 rounded-full">
                 {history.length}
               </span>
               <button
                 onClick={clearHistory}
                 aria-label={t("clearHistory")}
-                className="w-8 h-8 rounded-xl flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all duration-300"
+                className="w-11 h-11 -mx-2 rounded-xl flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 active:bg-destructive/15 transition-colors duration-200"
                 title={t("clearHistory")}
               >
-                <Trash2 className="w-4 h-4" />
+                <Trash2 className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
 
-            <ul className="space-y-3 max-h-72 overflow-y-auto pr-1">
+            {/* 모바일에서는 목록 안의 스크롤이 페이지 스크롤을 가로채므로 데스크톱에서만 높이를 제한한다 */}
+            <ul className="divide-y divide-border md:max-h-96 md:overflow-y-auto md:-mr-3 md:pr-3">
               {reversedHistory.map(({ song, originalIndex }) => (
-                <li
-                  key={originalIndex}
-                  className="group p-4 rounded-2xl bg-background/50 border border-border/30 hover:border-accent/30 hover:bg-accent/5 transition-all duration-300"
-                >
-                  <div className="flex items-start gap-3 mb-3">
-                    <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center shrink-0">
-                      <Music className="w-5 h-5 text-accent" />
+                <li key={originalIndex} className="py-4 last:pb-0">
+                  <div className="flex items-center gap-3 mb-3">
+                    {/* 이미지가 없거나 불러오지 못하면 뒤의 아이콘이 보인다 */}
+                    <div className="relative w-10 h-10 rounded-[10px] overflow-hidden bg-muted flex items-center justify-center shrink-0">
+                      <Music className="w-5 h-5 text-muted-foreground" aria-hidden="true" />
+                      {song.imgURL && (
+                        <Image
+                          src={song.imgURL}
+                          alt=""
+                          width={40}
+                          height={40}
+                          draggable={false}
+                          onContextMenu={preventDefault}
+                          onDragStart={preventDefault}
+                          onError={(e) => {
+                            e.currentTarget.style.visibility = "hidden";
+                          }}
+                          className="absolute inset-0 w-full h-full object-cover select-none"
+                        />
+                      )}
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium text-foreground truncate">
+                    <div className="flex-1 min-w-0 [overflow-wrap:anywhere]">
+                      <p className="font-medium text-foreground line-clamp-2">
                         {song.title}
                       </p>
-                      <p className="text-sm text-muted-foreground truncate">
+                      <p className="text-sm text-muted-foreground line-clamp-2">
                         {song.artist}
                       </p>
                     </div>
                   </div>
 
                   <div className="flex gap-2">
-                    <button
-                      onClick={() =>
-                        copy(`${song.title} - ${song.artist}`, t("all"))
-                      }
-                      className="flex-1 flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium rounded-xl btn-secondary whitespace-nowrap"
-                    >
-                      <Copy className="w-3.5 h-3.5 shrink-0" />
-                      {t("all")}
-                    </button>
-
-                    <button
-                      onClick={() => copy(song.title, t("song"))}
-                      className="flex-1 flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium rounded-xl btn-secondary whitespace-nowrap"
-                    >
-                      <Music className="w-3.5 h-3.5 shrink-0" />
-                      {t("song")}
-                    </button>
-
-                    <button
-                      onClick={() => copy(song.artist, t("artist"))}
-                      className="flex-1 flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium rounded-xl btn-secondary whitespace-nowrap"
-                    >
-                      <User className="w-3.5 h-3.5 shrink-0" />
-                      {t("artist")}
-                    </button>
+                    {(
+                      [
+                        [Copy, t("all"), `${song.title} - ${song.artist}`],
+                        [Music, t("song"), song.title],
+                        [User, t("artist"), song.artist],
+                      ] as const
+                    ).map(([Icon, label, text]) => (
+                      <button
+                        key={label}
+                        onClick={() => copy(text, label)}
+                        aria-label={`${label}, ${t("copy")}: ${text}`}
+                        className="flex-auto min-h-11 flex items-center justify-center gap-1.5 px-2 sm:px-3 text-sm font-medium rounded-xl btn-secondary whitespace-nowrap"
+                      >
+                        {/* 좁은 화면에서는 세 버튼의 글자가 먼저 들어가야 한다 */}
+                        <Icon className="hidden min-[360px]:block w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        {label}
+                      </button>
+                    ))}
                   </div>
                 </li>
               ))}
