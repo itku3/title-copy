@@ -51,7 +51,11 @@ export const Settings = React.memo(() => {
     );
     const idx = items.indexOf(document.activeElement as HTMLButtonElement);
 
-    if (e.key === "Escape") {
+    if (e.key === "Tab") {
+      // 메뉴를 닫고, 언어 버튼을 기준으로 다음 위치로 이동하게 둔다
+      triggerRef.current?.focus();
+      setShowLangMenu(false);
+    } else if (e.key === "Escape") {
       setShowLangMenu(false);
       triggerRef.current?.focus();
     } else if (e.key === "ArrowDown") {
@@ -72,7 +76,7 @@ export const Settings = React.memo(() => {
   const currentLang = languages.find((l) => l.code === locale);
 
   return (
-    <div className="absolute md:fixed top-5 right-5 flex items-center gap-3 z-50">
+    <div className="absolute lg:fixed top-5 right-5 flex items-center gap-3 z-50">
       {/* Theme toggle */}
       <button
         onClick={toggleTheme}
@@ -108,7 +112,7 @@ export const Settings = React.memo(() => {
             id={menuId}
             role="menu"
             aria-label={t("selectLanguage")}
-            className="absolute right-0 mt-3 py-2 w-44 neo-card rounded-2xl shadow-2xl animate-scale-in origin-top-right overflow-hidden"
+            className="absolute right-0 mt-3 py-2 w-44 neo-card !bg-card rounded-2xl shadow-2xl animate-scale-in origin-top-right overflow-hidden"
           >
             {/* Header */}
             <div className="px-4 py-2 border-b border-border/30 mb-1" aria-hidden="true">

@@ -60,6 +60,9 @@ export const metadata: Metadata = {
   category: "Music Tools",
 };
 
+// ThemeContext와 같은 규칙: 저장한 값, 없으면 시스템 설정
+const THEME_SCRIPT = `try{var t=localStorage.getItem("theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.classList.add(t)}catch(e){}`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -67,6 +70,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning className={notoSans.variable}>
+      <head>
+        {/* 저장한 테마를 첫 화면을 그리기 전에 적용해 다크 화면이 번쩍이지 않게 한다 */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="font-body">
         <Providers>{children}</Providers>
         <Analytics />

@@ -6,8 +6,8 @@ export const translations = {
     subtitle: "Copy song info with one click",
     metadataDescription:
       "Paste a Spotify track URL to copy the song title and artist in one click.",
-    placeholder: "Enter Spotify URL",
-    search: "Search",
+    placeholder: "Spotify track link",
+    search: "Get song",
     paste: "Paste",
     copy: "Copy",
     noTrackLinkInClipboard: "No Spotify track link in your clipboard.",
@@ -55,8 +55,8 @@ export const translations = {
     subtitle: "클릭 한 번으로 곡 정보 복사",
     metadataDescription:
       "Spotify 트랙 URL을 붙여넣고 곡명과 아티스트를 클릭 한 번으로 복사하세요.",
-    placeholder: "Spotify URL을 입력하세요",
-    search: "검색",
+    placeholder: "Spotify 곡 링크",
+    search: "가져오기",
     paste: "붙여넣기",
     copy: "복사",
     noTrackLinkInClipboard: "클립보드에 Spotify 곡 링크가 없습니다.",
@@ -103,8 +103,8 @@ export const translations = {
     subtitle: "ワンクリックで曲情報をコピー",
     metadataDescription:
       "SpotifyのトラックURLを貼り付けて、曲名とアーティスト名をワンクリックでコピー。",
-    placeholder: "Spotify URLを入力",
-    search: "検索",
+    placeholder: "Spotifyの曲リンク",
+    search: "取得",
     paste: "貼り付け",
     copy: "コピー",
     noTrackLinkInClipboard: "クリップボードにSpotifyの曲リンクがありません。",

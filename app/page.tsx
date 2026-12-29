@@ -250,7 +250,7 @@ export default function Home() {
           onClick={handleBack}
           aria-label={t("backToSearch")}
           title={t("backToSearch")}
-          className="absolute md:fixed top-5 left-5 z-50 p-3 rounded-xl neo-card text-foreground hover:border-accent/60 active:border-accent transition-colors duration-200"
+          className="absolute lg:fixed top-5 left-5 z-50 p-3 rounded-xl neo-card text-foreground hover:border-accent/60 active:border-accent transition-colors duration-200"
         >
           <ArrowLeft className="w-5 h-5" aria-hidden="true" />
         </button>

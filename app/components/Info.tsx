@@ -47,28 +47,31 @@ export const Info: React.FC<InfoProps> = React.memo(({ title, artist, imgURL, co
         onClick={() => copy("all", info)}
         className={`${COPY_ALL_CLASS} group text-left text-foreground transition-colors duration-200 hover:bg-accent/20 active:bg-accent/25`}
       >
-        {imgURL ? (
-          <Image
-            onContextMenu={preventDefault}
-            onDragStart={preventDefault}
-            draggable={false}
-            className={`${ARTWORK_CLASS} object-cover select-none bg-muted`}
-            src={imgURL}
-            alt=""
-            width={72}
-            height={72}
-          />
-        ) : (
-          <span className={`${ARTWORK_CLASS} flex items-center justify-center bg-muted`}>
-            <Music className="w-7 h-7 text-muted-foreground" aria-hidden="true" />
-          </span>
-        )}
+        {/* 이미지가 없거나 불러오지 못하면 뒤의 아이콘이 보인다 */}
+        <span className={`${ARTWORK_CLASS} relative overflow-hidden flex items-center justify-center bg-muted`}>
+          <Music className="w-7 h-7 text-muted-foreground" aria-hidden="true" />
+          {imgURL && (
+            <Image
+              onContextMenu={preventDefault}
+              onDragStart={preventDefault}
+              draggable={false}
+              className="absolute inset-0 w-full h-full object-cover select-none"
+              src={imgURL}
+              alt=""
+              width={72}
+              height={72}
+              onError={(e) => {
+                e.currentTarget.style.visibility = "hidden";
+              }}
+            />
+          )}
+        </span>
 
         <span className="flex-1 min-w-0 min-h-[72px] flex flex-col justify-between gap-2">
           <span className="text-lg leading-snug font-semibold [overflow-wrap:anywhere]">
             {info}
           </span>
-          <span className="flex items-center gap-2 text-sm font-medium">
+          <span className="flex items-center gap-2 text-sm font-medium whitespace-nowrap">
             {copied === "all" ? (
               <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
             ) : (
