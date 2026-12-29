@@ -1,13 +1,11 @@
 "use client";
-import Image from "next/image";
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Info, InfoSkeleton } from "./components/Info";
 import { InputLink } from "./components/InputLink";
 import { Settings } from "./components/Settings";
 import { AlbumBackground } from "./components/AlbumBackground";
-import { Copy, Music, User, Clock, ArrowLeft, Trash2 } from "lucide-react";
-import { useCopy } from "@/lib/use-copy";
-import { CopiedAnnouncement, CopyFailed } from "./components/CopyStatus";
+import { ArrowLeft } from "lucide-react";
+import { History, songKey, type SongData } from "./components/History";
 import { InputError, type InputProblem } from "./components/InputError";
 import type { TranslationKey } from "@/lib/i18n";
 import { useLanguage } from "@/context/LanguageContext";
@@ -33,15 +31,6 @@ const isSongData = (value: unknown): value is SongData => {
   return typeof song?.title === "string" && typeof song?.artist === "string";
 };
 
-const historyId = (song: SongData) => `${song.title}\u0000${song.artist}`;
-
-const preventDefault = (e: React.SyntheticEvent) => e.preventDefault();
-
-interface SongData {
-  title: string;
-  artist: string;
-  imgURL: string | null;
-}
 
 // [rendering-hoist-jsx] 컴포넌트 외부로 정적 JSX를 호이스팅
 // → 렌더링마다 동일한 JSX 객체를 재생성하는 비용을 없애고,
@@ -71,7 +60,6 @@ export default function Home() {
   // 조회가 끝나 화면이 바뀐 뒤 포커스를 옮길 곳
   const pendingFocusRef = useRef<"result" | "input" | null>(null);
   const { t } = useLanguage();
-  const { result: copyResult, copy, dismiss: dismissCopy } = useCopy();
   const [problem, setProblem] = useState<InputProblem | null>(null);
   const [historyError, setHistoryError] = useState(false);
   const { extractAndApplyColors, resetColors } = useDynamicColor();
@@ -157,7 +145,7 @@ export default function Home() {
       setHistory((prev) =>
         [
           ...prev.filter(
-            (song) => song.title !== songData.title || song.artist !== songData.artist
+            (song) => songKey(song) !== songKey(songData)
           ),
           songData,
         ].slice(-HISTORY_MAX)
@@ -184,6 +172,8 @@ export default function Home() {
   const clearHistory = useCallback(() => {
     if (!window.confirm(t("clearHistoryConfirm"))) return;
     setHistory([]);
+    // 비우면 버튼이 사라지므로 포커스를 입력창으로 옮긴다
+    if (canAutoFocusInput()) inputRef.current?.focus();
   }, [t]);
 
   const handleBack = useCallback(() => {
@@ -194,14 +184,6 @@ export default function Home() {
     resetColors();
     if (canAutoFocusInput()) inputRef.current?.focus();
   }, [resetColors]);
-
-  // [rerender-derived-state] 파생 데이터(역순 목록)를 useMemo로 캐싱
-  // → history가 바뀔 때만 재계산하고, originalIndex를 key로 사용하여
-  //   React가 항목 추가/삭제를 정확하게 추적할 수 있도록 stable key 보장
-  const reversedHistory = useMemo(
-    () => history.map((song, i) => ({ song, originalIndex: i })).reverse(),
-    [history]
-  );
 
   return (
     <main className="min-h-screen relative overflow-hidden">
@@ -260,97 +242,7 @@ export default function Home() {
         )}
 
         {history.length > 0 && (
-          <div className="w-full mt-4 neo-card rounded-3xl p-4 sm:p-6 animate-in fade-in duration-200">
-            <div className="flex items-center gap-3 pb-3 border-b border-border">
-              <div className="w-8 h-8 rounded-xl bg-accent/10 flex items-center justify-center">
-                <Clock className="w-4 h-4 text-accent" aria-hidden="true" />
-              </div>
-              <h2 className="font-display font-semibold text-xl text-foreground">
-                {t("history")}
-              </h2>
-              <span className="ml-auto text-sm text-muted-foreground font-medium tabular-nums bg-muted/50 px-3 py-1 rounded-full">
-                {history.length}
-              </span>
-              <button
-                onClick={clearHistory}
-                aria-label={t("clearHistory")}
-                className="w-11 h-11 -mx-2 rounded-xl flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 active:bg-destructive/15 transition-colors duration-200"
-                title={t("clearHistory")}
-              >
-                <Trash2 className="w-4 h-4" aria-hidden="true" />
-              </button>
-            </div>
-
-            {historyError && (
-              <p role="alert" className="mt-2 text-sm text-destructive">{t("historySaveFailed")}</p>
-            )}
-            <CopiedAnnouncement text={copyResult?.ok ? copyResult.text : null} />
-
-            {/* 모바일에서는 목록 안의 스크롤이 페이지 스크롤을 가로채므로 데스크톱에서만 높이를 제한한다 */}
-            <ul className="divide-y divide-border md:max-h-96 md:overflow-y-auto md:-mr-3 md:pr-3">
-              {reversedHistory.map(({ song, originalIndex }) => (
-                <li key={historyId(song)} className="py-4 last:pb-0">
-                  <div className="flex items-center gap-3 mb-3">
-                    {/* 이미지가 없거나 불러오지 못하면 뒤의 아이콘이 보인다 */}
-                    <div className="relative w-10 h-10 rounded-[10px] overflow-hidden bg-muted flex items-center justify-center shrink-0">
-                      <Music className="w-5 h-5 text-muted-foreground" aria-hidden="true" />
-                      {song.imgURL && (
-                        <Image
-                          src={song.imgURL}
-                          alt=""
-                          width={40}
-                          height={40}
-                          draggable={false}
-                          onContextMenu={preventDefault}
-                          onDragStart={preventDefault}
-                          onError={(e) => {
-                            e.currentTarget.style.visibility = "hidden";
-                          }}
-                          className="absolute inset-0 w-full h-full object-cover select-none"
-                        />
-                      )}
-                    </div>
-                    <div className="flex-1 min-w-0 [overflow-wrap:anywhere]">
-                      <p className="font-medium text-foreground line-clamp-2">
-                        {song.title}
-                      </p>
-                      <p className="text-sm text-muted-foreground line-clamp-2">
-                        {song.artist}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex gap-2">
-                    {(
-                      [
-                        [Copy, t("all"), `${song.title} - ${song.artist}`],
-                        [Music, t("song"), song.title],
-                        [User, t("artist"), song.artist],
-                      ] as const
-                    ).map(([Icon, label, text]) => {
-                      const id = `${historyId(song)}\u0000${label}`;
-                      const copied = copyResult?.ok && copyResult.id === id;
-                      return (
-                      <button
-                        key={label}
-                        onClick={() => copy(id, text)}
-                        aria-label={`${label}, ${t("copy")}: ${text}`}
-                        className="flex-auto min-h-11 flex items-center justify-center gap-1.5 px-2 sm:px-3 text-sm font-medium rounded-xl btn-secondary whitespace-nowrap"
-                      >
-                        {/* 좁은 화면에서는 세 버튼의 글자가 먼저 들어가야 한다 */}
-                        <Icon className="hidden min-[360px]:block w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                        {copied ? t("copied") : label}
-                      </button>
-                      );
-                    })}
-                  </div>
-                  {copyResult && !copyResult.ok && copyResult.id.startsWith(`${historyId(song)}\u0000`) && (
-                    <CopyFailed text={copyResult.text} onClose={dismissCopy} />
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
+          <History songs={history} saveFailed={historyError} onClear={clearHistory} />
         )}
       </div>
     </main>

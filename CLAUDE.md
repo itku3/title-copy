@@ -8,7 +8,6 @@ Spotify 곡 URL에서 제목과 아티스트 정보를 추출하여 클립보드
 - **Language**: TypeScript
 - **Styling**: Tailwind CSS + CSS Variables
 - **UI Components**: Radix UI, Lucide React icons
-- **Toast**: Sonner
 - **Scraping**: Axios + Cheerio
 
 ## Project Structure
@@ -19,6 +18,9 @@ title-copy/
 │   ├── api/fetch/route.ts    # Spotify URL 스크래핑 API
 │   ├── components/
 │   │   ├── AlbumBackground.tsx # 블러 처리된 앨범 배경 컴포넌트
+│   │   ├── CopyStatus.tsx    # 복사 성공 알림, 실패 시 원문 표시
+│   │   ├── History.tsx       # 최근 곡 목록
+│   │   ├── InputError.tsx    # 입력창 아래 오류 안내
 │   │   ├── Info.tsx          # 곡 정보 카드 컴포넌트
 │   │   ├── InputLink.tsx     # URL 입력 컴포넌트
 │   │   └── Settings.tsx      # 테마/언어 설정 버튼
@@ -35,8 +37,8 @@ title-copy/
 │   ├── clipboard.ts          # 클립보드 복사 유틸리티
 │   ├── color-extractor.ts    # 앨범 색상 추출 유틸리티
 │   ├── i18n.ts               # 번역 데이터 (EN/KO/JA)
-│   ├── spotify-track-url.mjs # 곡 링크 판별 (서버/클라이언트 공용)
-│   ├── use-copy.tsx          # 복사 + 성공/실패 알림 훅
+│   ├── spotify-track-url.mjs # Spotify 링크 판별/추출
+│   ├── use-copy.tsx          # 복사 결과 상태 훅
 │   └── utils.ts              # cn() 유틸리티
 └── tailwind.config.ts        # Tailwind 설정
 ```
@@ -44,6 +46,7 @@ title-copy/
 ## Features
 
 ### 1. Spotify 곡 정보 추출
+- 글에 섞인 링크, `spotify:track:`, `spotify.link` 단축 링크도 인식
 - Spotify 트랙 URL 입력 시 제목, 아티스트, 앨범 이미지 추출
 - 곡 링크는 페이지 어디에 붙여넣어도 바로 조회하고, 결과가 나오면 "전체 복사"로 포커스 이동
 - 입력창이 비어 있으면 검색 버튼이 "붙여넣기" 버튼으로 동작
@@ -56,7 +59,8 @@ title-copy/
 
 ### 3. History
 - 검색한 곡 목록 localStorage에 영구 저장 (같은 곡은 중복 없이 맨 위로)
-- 각 항목에서 바로 복사 가능
+- 최근 3곡을 보여 주고 나머지는 "더 보기"
+- 곡을 누르면 전체 복사, 펼치면 곡명/아티스트 복사
 
 ### 4. 뒤로가기 버튼
 - 곡 정보 표시 시 왼쪽 상단에 뒤로가기 버튼 표시
