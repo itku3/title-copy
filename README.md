@@ -24,7 +24,7 @@ Spotify 곡 URL에서 제목과 아티스트 정보를 추출하여 클릭 한 �
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 26
 - npm or yarn
 
 ### Installation
