@@ -17,6 +17,7 @@
   --muted-foreground: 45 10% 55%;
   --accent: 152 50% 62%;
   --accent-foreground: 20 8% 6%;
+  --success: 152 50% 62%;
   --destructive: 0 72% 55%;
   --destructive-foreground: 0 0% 98%;
   --border: 20 5% 18%;
@@ -35,21 +36,22 @@ html.light {
   --card-foreground: 30 15% 12%;
   --popover: 48 35% 98%;
   --popover-foreground: 30 15% 12%;
-  --primary: 152 45% 42%;
+  --primary: 152 45% 31%;
   --primary-foreground: 48 40% 98%;
   --secondary: 45 25% 90%;
   --secondary-foreground: 30 15% 15%;
   --muted: 45 20% 88%;
-  --muted-foreground: 30 10% 40%;
-  --accent: 152 45% 42%;
+  --muted-foreground: 30 10% 38%;
+  --accent: 152 45% 31%;
   --accent-foreground: 48 40% 98%;
+  --success: 152 45% 31%;
   --destructive: 0 72% 50%;
   --destructive-foreground: 0 0% 98%;
   --border: 45 20% 85%;
   --input: 45 25% 92%;
-  --ring: 152 45% 42%;
+  --ring: 152 45% 31%;
 
-  --spotify: 152 45% 42%;
+  --spotify: 152 45% 31%;
   --spotify-rgb: 59, 155, 115;
 }
 
@@ -206,7 +208,7 @@ html.light::after {
 
   /* Accent button */
   .btn-accent {
-    background: linear-gradient(135deg, hsl(var(--accent)) 0%, hsl(var(--accent) / 0.9) 100%);
+    background: hsl(var(--accent));
     color: hsl(var(--accent-foreground));
     font-weight: 600;
     transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.5s ease;
@@ -231,8 +233,8 @@ html.light::after {
 
   .btn-secondary:hover {
     background: hsl(var(--muted));
-    border-color: hsl(var(--accent) / 0.3);
-    color: hsl(var(--accent));
+    border-color: hsl(var(--accent) / 0.6);
+    color: hsl(var(--foreground));
   }
 
   /* Animated gradient border */
@@ -396,9 +398,9 @@ html.light::after {
   color: hsl(var(--foreground));
 }
 
-/* Focus visible styling */
+/* 앨범 배경 위에서도 보이도록 강조색 대신 글자색을 쓴다 */
 :focus-visible {
-  outline: 2px solid hsl(var(--accent));
+  outline: 2px solid hsl(var(--foreground));
   outline-offset: 2px;
 }
 

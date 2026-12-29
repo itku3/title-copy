@@ -81,6 +81,7 @@ title-copy/
 - 앨범 자켓에서 대표 색상 자동 추출
 - Canvas API를 사용한 클라이언트 사이드 색상 분석
 - 추출된 색상으로 UI 전체 테마 동적 변경
+- 색조는 유지하고 명도만 옮겨 글자 대비 4.5:1을 보장 (`tests/accent-contrast.test.mjs`)
 - 부드러운 색상 전환 애니메이션
 
 ### 9. 앨범 배경 효과
@@ -95,7 +96,7 @@ title-copy/
 테마별 색상 변수가 `:root`와 `html.light`에 정의됨:
 - `--background`, `--foreground`: 배경/텍스트 색상
 - `--card`, `--muted`, `--border`: UI 요소 색상
-- `--primary`, `--accent`: 파스텔 민트 그린 (다크: #6FC7A7, 라이트: #3B9B73)
+- `--primary`, `--accent`: 파스텔 민트 그린 (다크: #6FC7A7, 라이트: #2B7351)
 
 ### Custom Utilities
 - `.glass`: 글래스모피즘 효과

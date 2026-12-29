@@ -217,6 +217,11 @@ export default function Home() {
         richColors
         position="top-center"
         toastOptions={{
+          // 강조색은 앨범에 따라 빨강이 될 수도 있어 성공/실패 색은 고정한다
+          classNames: {
+            success: "!border-success/50 [&_[data-icon]]:text-success",
+            error: "!border-destructive/50 [&_[data-icon]]:text-destructive",
+          },
           style: {
             background: "hsl(var(--card))",
             border: "1px solid hsl(var(--border))",
@@ -271,7 +276,7 @@ export default function Home() {
               <button
                 onClick={clearHistory}
                 aria-label={t("clearHistory")}
-                className="w-8 h-8 rounded-xl flex items-center justify-center text-muted-foreground hover:text-red-500 hover:bg-red-500/10 transition-all duration-300"
+                className="w-8 h-8 rounded-xl flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all duration-300"
                 title={t("clearHistory")}
               >
                 <Trash2 className="w-4 h-4" />

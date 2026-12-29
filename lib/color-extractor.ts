@@ -66,18 +66,73 @@ function isSaturatedEnough(r: number, g: number, b: number): boolean {
   return s > 0.15 && l > 0.1 && l < 0.9;
 }
 
+function hslToRgb({ h, s, l }: HSL): RGB {
+  const sat = s / 100;
+  const light = l / 100;
+  const a = sat * Math.min(light, 1 - light);
+  const channel = (n: number) => {
+    const k = (n + h / 30) % 12;
+    return 255 * (light - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)));
+  };
+  return { r: channel(0), g: channel(8), b: channel(4) };
+}
+
+// WCAG 상대 휘도
+function luminance({ r, g, b }: RGB): number {
+  const linear = (value: number) => {
+    const v = value / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+}
+
+function contrastRatio(a: RGB, b: RGB): number {
+  const la = luminance(a);
+  const lb = luminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+// 테마마다 강조색과 명암 차이가 가장 작은 바탕: 다크 --card, 라이트 --background.
+// globals.css의 값을 바꾸면 함께 바꾼다 (tests/accent-contrast.test.mjs가 실제 토큰으로 확인)
+const HARDEST_SURFACE: Record<"dark" | "light", HSL> = {
+  dark: { h: 20, s: 6, l: 9 },
+  light: { h: 48, s: 40, l: 96 },
+};
+const ACCENT_TINT = 0.1; // bg-accent/10
+const MIN_CONTRAST = 4.5;
+
+// 강조색을 옅게 깐 바탕 위에서도 강조색 글자가 읽히는지 확인한다.
+// 이 조건을 만족하면 강조색 버튼 위의 글자(--accent-foreground)도 함께 읽힌다.
+function isReadable(accent: HSL, surface: RGB): boolean {
+  const color = hslToRgb(accent);
+  const mix = (from: number, to: number) => from + (to - from) * ACCENT_TINT;
+  return (
+    contrastRatio(color, {
+      r: mix(surface.r, color.r),
+      g: mix(surface.g, color.g),
+      b: mix(surface.b, color.b),
+    }) >= MIN_CONTRAST
+  );
+}
+
+// 앨범의 색조는 유지하고, 읽을 수 있을 때까지 명도만 옮긴다.
+// 같은 HSL 명도라도 노랑은 파랑보다 훨씬 밝아 명도 범위만으로는 보장할 수 없다.
 export function adjustColorForTheme(hsl: HSL, isDark: boolean): HSL {
-  let { h, s, l } = hsl;
+  const surface = hslToRgb(HARDEST_SURFACE[isDark ? "dark" : "light"]);
+  const step = isDark ? 1 : -1;
+  const adjusted = {
+    h: hsl.h,
+    s: Math.min(hsl.s + 10, 80),
+    l: isDark
+      ? Math.max(55, Math.min(hsl.l + 15, 70))
+      : Math.max(35, Math.min(hsl.l - 10, 50)),
+  };
 
-  s = Math.min(s + 10, 80);
-
-  if (isDark) {
-    l = Math.max(55, Math.min(l + 15, 70));
-  } else {
-    l = Math.max(35, Math.min(l - 10, 50));
+  while (adjusted.l > 0 && adjusted.l < 100 && !isReadable(adjusted, surface)) {
+    adjusted.l += step;
   }
 
-  return { h, s, l };
+  return adjusted;
 }
 
 export async function extractColorsFromImage(

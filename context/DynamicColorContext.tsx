@@ -23,6 +23,14 @@ interface DynamicColorContextType {
   isExtracting: boolean;
 }
 
+const DYNAMIC_PROPERTIES = [
+  "--primary",
+  "--accent",
+  "--ring",
+  "--spotify",
+  "--spotify-rgb",
+];
+
 const DynamicColorContext = createContext<DynamicColorContextType | undefined>(
   undefined
 );
@@ -62,6 +70,10 @@ export const DynamicColorProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (rawColors) {
       applyColors(rawColors);
+    } else {
+      DYNAMIC_PROPERTIES.forEach((name) =>
+        document.documentElement.style.removeProperty(name)
+      );
     }
   }, [theme, rawColors, applyColors]);
 
@@ -81,9 +93,8 @@ export const DynamicColorProvider = ({ children }: { children: ReactNode }) => {
         return;
       }
 
-      if (colors) {
-        setRawColors(colors);
-      }
+      // 흑백 자켓처럼 색을 얻지 못하면 이전 곡의 색 대신 기본 색으로 돌아간다
+      setRawColors(colors);
     } finally {
       if (currentExtraction === extractionRef.current) {
         setIsExtracting(false);
@@ -93,14 +104,10 @@ export const DynamicColorProvider = ({ children }: { children: ReactNode }) => {
 
   // [rerender-memo] 색상 초기화 함수도 의존성 없이 stable reference 유지
   const resetColors = useCallback(() => {
+    // 진행 중인 추출이 뒤늦게 끝나 초기 화면에 색을 남기지 않도록 무효화
+    extractionRef.current++;
+    setIsExtracting(false);
     setRawColors(null);
-    const root = document.documentElement;
-
-    root.style.removeProperty("--primary");
-    root.style.removeProperty("--accent");
-    root.style.removeProperty("--ring");
-    root.style.removeProperty("--spotify");
-    root.style.removeProperty("--spotify-rgb");
   }, []);
 
   // [rerender-memo] Context value를 useMemo로 메모이제이션

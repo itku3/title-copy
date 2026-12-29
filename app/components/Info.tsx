@@ -56,7 +56,7 @@ export const Info: React.FC<InfoProps> = React.memo(({ title, artist, imgURL, co
         ref={copyAllRef}
         onKeyDown={ignoreRepeatedEnter}
         onClick={() => handleCopy("all", info, t("allInfo"))}
-        className={`${COPY_ALL_CLASS} group text-left text-foreground transition-colors duration-200 hover:bg-accent/20 active:bg-accent/25 focus-visible:!outline-foreground`}
+        className={`${COPY_ALL_CLASS} group text-left text-foreground transition-colors duration-200 hover:bg-accent/20 active:bg-accent/25`}
       >
         {imgURL ? (
           <Image
@@ -87,7 +87,7 @@ export const Info: React.FC<InfoProps> = React.memo(({ title, artist, imgURL, co
             )}
             {copied === "all" ? t("copied") : t("copyAll")}
             <span
-              className="ml-auto hidden items-center gap-1 text-muted-foreground [@media(hover:hover)]:group-focus:flex"
+              className="ml-auto hidden items-center gap-1 text-foreground/80 [@media(hover:hover)]:group-focus:flex"
               aria-hidden="true"
             >
               <CornerDownLeft className="w-4 h-4" />
@@ -102,7 +102,7 @@ export const Info: React.FC<InfoProps> = React.memo(({ title, artist, imgURL, co
           <div key={target} className="py-0.5">
             <button
               onClick={() => handleCopy(target, text, label)}
-              className="w-full flex items-center gap-4 px-3.5 py-2.5 rounded-xl text-left transition-colors duration-200 hover:bg-muted active:bg-muted focus-visible:!outline-foreground focus-visible:!-outline-offset-2"
+              className="w-full flex items-center gap-4 px-3.5 py-2.5 rounded-xl text-left transition-colors duration-200 hover:bg-muted active:bg-muted focus-visible:!-outline-offset-2"
             >
               <span className="flex-1 min-w-0">
                 <span className="block text-sm text-muted-foreground">{label}</span>

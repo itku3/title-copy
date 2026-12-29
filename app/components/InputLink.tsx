@@ -77,7 +77,7 @@ export const InputLink: React.FC<InputLinkProps> = React.memo(({ inputRef, isSub
   return (
     <form
       onSubmit={handleFormSubmit}
-      className="w-full flex items-center gap-2 p-2 rounded-2xl neo-card transition-colors duration-200 has-[input:focus-visible]:outline has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-accent"
+      className="w-full flex items-center gap-2 p-2 rounded-2xl neo-card transition-colors duration-200 has-[input:focus-visible]:outline has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-foreground"
       aria-busy={isSubmitting}
     >
       <div className="flex-1 min-w-0 flex items-center gap-3 pl-3 sm:pl-4">
