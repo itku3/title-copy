@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
       },
     });
 
-    const contentType = headers["content-type"] ?? "";
+    const contentType = String(headers["content-type"] ?? "");
 
     if (!contentType.includes("text/html")) {
       return NextResponse.json(

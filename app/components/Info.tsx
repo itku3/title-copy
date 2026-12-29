@@ -17,7 +17,7 @@ interface InfoProps {
   title: string;
   artist: string;
   imgURL: string | null;
-  copyAllRef: React.RefObject<HTMLButtonElement>;
+  copyAllRef: React.RefObject<HTMLButtonElement | null>;
 }
 
 type CopyTarget = "all" | "song" | "artist";

@@ -6,7 +6,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { parseSpotifyTrackUrl } from "@/lib/spotify-track-url.mjs";
 
 interface InputLinkProps {
-  inputRef: React.RefObject<HTMLInputElement>;
+  inputRef: React.RefObject<HTMLInputElement | null>;
   isSubmitting: boolean;
   hasResult: boolean;
   onFetchTitle: (url: string) => Promise<boolean>;
