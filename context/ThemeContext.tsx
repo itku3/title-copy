@@ -77,10 +77,7 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
   //   Context를 구독하는 모든 컴포넌트의 불필요한 리렌더링을 방지
   const value = useMemo(() => ({ theme, toggleTheme }), [theme, toggleTheme]);
 
-  if (!mounted) {
-    return <>{children}</>;
-  }
-
+  // 마운트 전후로 트리 모양이 바뀌면 화면 전체가 다시 마운트되므로 항상 Provider로 감싼다
   return (
     <ThemeContext.Provider value={value}>
       {children}

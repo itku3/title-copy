@@ -96,8 +96,8 @@ export const History = React.memo(({ songs, saveFailed, onClear }: HistoryProps)
                     )}
                   </span>
                   <span className="flex-1 min-w-0 [overflow-wrap:anywhere]">
-                    <span className="block font-medium text-foreground line-clamp-2">{song.title}</span>
-                    <span className="block text-sm text-muted-foreground line-clamp-1">{song.artist}</span>
+                    <span className="font-medium text-foreground line-clamp-2">{song.title}</span>
+                    <span className="text-sm text-muted-foreground line-clamp-1">{song.artist}</span>
                   </span>
                   {copiedId === key ? (
                     <span className="shrink-0 flex items-center gap-1 text-sm font-medium text-foreground whitespace-nowrap">

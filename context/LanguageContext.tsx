@@ -53,10 +53,7 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
   // → locale, setLocale, t 중 하나라도 바뀔 때만 새 객체 생성
   const value = useMemo(() => ({ locale, setLocale, t }), [locale, setLocale, t]);
 
-  if (!mounted) {
-    return <>{children}</>;
-  }
-
+  // 마운트 전후로 트리 모양이 바뀌면 화면 전체가 다시 마운트되므로 항상 Provider로 감싼다
   return (
     <LanguageContext.Provider value={value}>
       {children}

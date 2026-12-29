@@ -103,7 +103,7 @@ export const translations = {
     subtitle: "ワンクリックで曲情報をコピー",
     metadataDescription:
       "SpotifyのトラックURLを貼り付けて、曲名とアーティスト名をワンクリックでコピー。",
-    placeholder: "Spotifyの曲リンク",
+    placeholder: "Spotify曲リンク",
     search: "取得",
     paste: "貼り付け",
     copy: "コピー",
